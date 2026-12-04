@@ -6,6 +6,8 @@ import (
 	"net/textproto"
 	"strconv"
 	"strings"
+
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 )
 
 // Req_type 存储HTTP请求中相关的类型
@@ -99,7 +101,7 @@ func (http_parse *HTTP_PARSE) Req_parse(content string) (map[string]string, map[
 	if scanner != "" {
 		http_request.UA_type = scanner
 	} else {
-		http_request.UA_type = "未识别到漏扫工具"
+		http_request.UA_type = i18n.T("未识别到漏扫工具")
 	}
 	fmt.Println(http_request)
 	final_result["req_method"] = http_request.Method

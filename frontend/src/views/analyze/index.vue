@@ -336,7 +336,7 @@
       await launch(userMsg, () =>
         submitAnalyzeTask({
           pcap_id: demo.id,
-          name: `示例-${demo.name}`,
+          name: t('示例-{name}', { name: demo.name }),
           methods: methods.value,
         })
       );
@@ -359,12 +359,12 @@
         const p = r?.progress;
         const task = r?.task;
         if (p?.running) {
-          bot.progress = p.current || '分析中';
+          bot.progress = p.current || t('分析中');
           bot.done = p.done || 0;
           bot.total = p.total || 0;
           bot.steps = p.steps || [];
         } else if (task && task.state === 1) {
-          bot.progress = '排队等待执行…';
+          bot.progress = t('排队等待执行…');
         }
         if (task && task.state !== 1) {
           clearInterval(t);
@@ -375,7 +375,7 @@
             bot.verdict = task.verdict || '';
             bot.types = (r?.report?.types || []).slice(0, 5);
           } else {
-            bot.error = task.verdict || '分析失败';
+            bot.error = task.verdict || t('analyze.failed');
           }
           scrollBottom();
         }
@@ -385,7 +385,7 @@
           clearInterval(t);
           timers.delete(t);
           bot.running = false;
-          bot.error = '进度查询失败，任务可能已删除或服务异常';
+          bot.error = t('进度查询失败，任务可能已删除或服务异常');
           scrollBottom();
         }
       }

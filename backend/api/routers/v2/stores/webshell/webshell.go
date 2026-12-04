@@ -1,6 +1,7 @@
 package webshell
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"io"
 	"mime/multipart"
 
@@ -35,15 +36,15 @@ func Upload(c *gin.Context) {
 
 	filename := file.SafeFileName(header.Filename)
 	if filename == "" {
-		msg.ResultSelfDefined(c, "非法文件名")
+		msg.ResultSelfDefined(c, i18n.T("非法文件名"))
 		return
 	}
 	if header.Size > MaxUploadSize {
-		msg.ResultSelfDefined(c, "文件过大")
+		msg.ResultSelfDefined(c, i18n.T("文件过大"))
 		return
 	}
 	if db.ExistWebshellByName(filename) {
-		msg.ResultSelfDefined(c, "文件已存在")
+		msg.ResultSelfDefined(c, i18n.T("文件已存在"))
 		return
 	}
 
@@ -53,7 +54,7 @@ func Upload(c *gin.Context) {
 		return
 	}
 	if len(content) == 0 || len(content) > MaxUploadSize {
-		msg.ResultSelfDefined(c, "文件为空或过大")
+		msg.ResultSelfDefined(c, i18n.T("文件为空或过大"))
 		return
 	}
 
@@ -122,10 +123,10 @@ func Delete(c *gin.Context) {
 	if db.ExistWebshellById(id) {
 		// 删除数据库记录（内容随记录一起删除）
 		db.DeleteWebshell(id)
-		msg.ResultSuccess(c, "删除成功")
+		msg.ResultSuccess(c, i18n.T("删除成功"))
 		return
 	}
-	msg.ResultFailed(c, "删除失败")
+	msg.ResultFailed(c, i18n.T("删除失败"))
 }
 
 func Detail(c *gin.Context) {
@@ -142,13 +143,13 @@ func Detail(c *gin.Context) {
 	page, pageSize = msg.NormalizePageParams(page, pageSize)
 	webshells := db.GetWebshells(page, pageSize, &field)
 	if len(webshells) == 0 {
-		msg.ResultFailed(c, "数据库找不到文件")
+		msg.ResultFailed(c, i18n.T("数据库找不到文件"))
 		return
 	}
 	webshell := db.GetWebshell(webshells[0].Id)
 	content, err := webshell.GetContent()
 	if err != nil {
-		msg.ResultFailed(c, "内容解析失败")
+		msg.ResultFailed(c, i18n.T("内容解析失败"))
 		return
 	}
 	msg.ResultSuccess(c, string(content))

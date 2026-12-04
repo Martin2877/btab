@@ -1,6 +1,7 @@
 package sqli
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"encoding/hex"
 	"fmt"
 	"net/url"
@@ -108,11 +109,11 @@ func Check(content string) (bool, string) {
 	for _, cand := range candidates(content) {
 		decoded := cand != content
 		if found, fp := libinjection.IsSQLi(cand); found {
-			return true, fmt.Sprintf("词法指纹【%s】%s", fp, decodedTag(decoded))
+			return true, fmt.Sprintf(i18n.T("词法指纹【%s】%s"), fp, decodedTag(decoded))
 		}
 		for _, s := range sqlSignatures {
 			if m := s.re.FindString(cand); m != "" {
-				return true, fmt.Sprintf("特征【%s】命中【%s】%s", s.name, clipSig(m, 60), decodedTag(decoded))
+				return true, fmt.Sprintf(i18n.T("特征【%s】命中【%s】%s"), s.name, clipSig(m, 60), decodedTag(decoded))
 			}
 		}
 	}

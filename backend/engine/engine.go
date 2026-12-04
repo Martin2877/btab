@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -78,7 +79,7 @@ func (ins *Engines) LoadQueries(content string) error {
 			continue
 		}
 		if len(q) < 2 {
-			return errors.New(fmt.Sprint("语句有误 : ", q))
+			return errors.New(fmt.Sprint(i18n.T("语句有误 : "), q))
 		}
 
 		// 以 // 开始，为注释
@@ -99,7 +100,7 @@ func (ins *Engines) LoadQueries(content string) error {
 		if q[:2] == ": " {
 			q = strings.TrimSpace(strings.TrimLeft(q, ": "))
 			if len(q) == 0 {
-				return errors.New("格式有误,: 需要为【: a b】或【: a】的格式进行参数设置")
+				return errors.New(i18n.T("格式有误,: 需要为【: a b】或【: a】的格式进行参数设置"))
 			}
 			if !strings.Contains(q, " ") {
 				// 空值
@@ -131,7 +132,7 @@ func (ins *Engines) LoadQueries(content string) error {
 		if q[:2] == "|:" {
 			q = strings.TrimSpace(strings.TrimLeft(q, "|:"))
 			if len(q) == 0 {
-				return errors.New("格式有误,|: 需要为【|: a b】或【|: a】的格式进行参数设置")
+				return errors.New(i18n.T("格式有误,|: 需要为【|: a b】或【|: a】的格式进行参数设置"))
 			}
 			if !strings.Contains(q, " ") {
 				// 空值
@@ -191,7 +192,7 @@ func (ins *Engines) SetEngine(engineTarget string) error {
 		})
 		return nil
 	}
-	return errors.New(fmt.Sprint("找不到对应的引擎:", engineTarget))
+	return errors.New(fmt.Sprint(i18n.T("找不到对应的引擎:"), engineTarget))
 }
 
 func (ins *Engines) SetFieldValues(key string, value string) {
@@ -228,7 +229,7 @@ func (ins *Engines) getFiledValue(v string, i int, value *string) error {
 	switch v {
 	case LastResult:
 		if i <= 0 {
-			return errors.New("第一个步骤无法使用 {{R}} 上一步结果变量")
+			return errors.New(i18n.T("第一个步骤无法使用 {{R}} 上一步结果变量"))
 		}
 		*value = ins.GetResult(i - 1)
 		return nil
@@ -237,14 +238,14 @@ func (ins *Engines) getFiledValue(v string, i int, value *string) error {
 	if strings.Contains(v, "[") && strings.Contains(v, "]") {
 		match := reg.FindStringSubmatch(v)
 		if len(match) < 2 {
-			return fmt.Errorf("变量格式有误: %s，应为 {{R[0]}} 形式", v)
+			return fmt.Errorf(i18n.Tf("变量格式有误: %s，应为 {{R[0]}} 形式", v))
 		}
 		atoi, err := strconv.Atoi(match[1])
 		if err != nil {
 			return err
 		}
 		if len(ins.Steps) < atoi+1 {
-			return errors.New("指定的获取结果数值过大")
+			return errors.New(i18n.T("指定的获取结果数值过大"))
 		}
 		*value = ins.GetResult(atoi)
 		return nil
@@ -257,7 +258,7 @@ func (ins *Engines) getFiledValue(v string, i int, value *string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("设置了 {{}}, 但找不到相关变量 %s", v)
+	return fmt.Errorf(i18n.Tf("设置了 {{}}, 但找不到相关变量 %s", v))
 }
 
 func (ins *Engines) Run() error {
@@ -323,7 +324,7 @@ func (ins *Engines) Run() error {
 							stepResults = append(stepResults, string(jresString))
 						case gjson.JSON:
 							if !vjson.IsArray() {
-								return errors.New("检测到非字符串、非数组的数据格式，无法处理")
+								return errors.New(i18n.T("检测到非字符串、非数组的数据格式，无法处理"))
 							}
 							for _, _v := range vjson.Array() {
 								jres, err := ins.SQLi.SubmitOnce(_v.String())

@@ -15,14 +15,14 @@
             <archive-icon />
           </n-icon>
         </div>
-        <n-text style="font-size: 12px">上传 web 访问日志（nginx / apache，combined / common 格式）</n-text>
-        <n-p depth="3" style="margin: 1px 0 0 0; font-size: 1px">大小限制 50m</n-p>
+        <n-text style="font-size: 12px">{{ $t('上传 web 访问日志（nginx / apache，combined / common 格式）') }}</n-text>
+        <n-p depth="3" style="margin: 1px 0 0 0; font-size: 1px">{{ $t('大小限制 50m') }}</n-p>
       </n-upload-dragger>
     </n-upload>
 
     <n-card :bordered="false" class="proCard">
       <BasicTable
-        :columns="columns"
+        :columns="columns()"
         :request="loadDataTable"
         :row-key="(row) => row.id"
         ref="actionRef"
@@ -31,7 +31,7 @@
         :scroll-x="1090"
       >
         <template #toolbar>
-          <n-button type="primary" @click="reloadTable">刷新数据</n-button>
+          <n-button type="primary" @click="reloadTable">{{ $t('刷新数据') }}</n-button>
         </template>
       </BasicTable>
     </n-card>
@@ -41,7 +41,7 @@
       :show-icon="false"
       preset="card"
       :style="{ width: '960px' }"
-      :title="detailName || '日志详情'"
+      :title="detailName || $t('日志详情')"
     >
       <CodeView :content="detailContent" :filename="detailName" />
     </n-modal>
@@ -49,8 +49,9 @@
 </template>
 
 <script lang="ts" setup>
-  import { h, reactive, ref } from 'vue';
+  import { h, reactive, ref, computed } from 'vue';
   import { useMessage, UploadCustomRequestOptions } from 'naive-ui';
+  import { t } from '@/locales';
   import { useRouter } from 'vue-router';
   import { BasicTable, TableAction } from '@/components/Table';
   import {
@@ -79,9 +80,9 @@
 
   const analyzing = ref(false);
 
-  const actionColumn = reactive({
+  const actionColumn = computed(() => ({
     width: 260,
-    title: '操作',
+    title: t('操作'),
     key: 'action',
     fixed: 'right',
     render(record) {
@@ -89,30 +90,30 @@
         style: 'button',
         actions: [
           {
-            label: '详情',
+            label: t('详情'),
             onClick: () => handleDetail(record),
             ifShow: () => true,
             auth: ['basic_list'],
           },
           {
-            label: '分析',
+            label: t('分析'),
             onClick: () => handleAnalyze(record),
             ifShow: () => true,
             auth: ['basic_list'],
           },
           {
-            label: '删除',
+            label: t('删除'),
             onClick: () => handleDelete(record),
             ifShow: () => true,
             auth: ['basic_list'],
           },
         ],
         select: (key) => {
-          message.info(`您点击了，${key} 按钮`);
+          message.info(t('您点击了，{key} 按钮', { key }));
         },
       });
     },
-  });
+  }));
 
   const loadDataTable = async (res) => {
     return await getWeblogTableList({ ...formParams, ...params.value, ...res });
@@ -128,7 +129,7 @@
 
   function handleDelete(record: Recordable) {
     delWeblogTableList(record).then(() => {
-      message.success('删除成功');
+      message.success(t('删除成功'));
       setTimeout(reloadTable);
     });
   }
@@ -145,12 +146,12 @@
   function handleAnalyze(record: Recordable) {
     if (analyzing.value) return;
     analyzing.value = true;
-    submitAnalyzeTask({ weblog_id: record.id, name: `日志-${record.name}` })
+    submitAnalyzeTask({ weblog_id: record.id, name: t('日志-{name}', { name: record.name }) })
       .then(() => {
-        message.success('已提交分析，跳转统一分析入口…');
+        message.success(t('已提交分析，跳转统一分析入口…'));
         router.push('/analyze');
       })
-      .catch(() => message.error('分析任务提交失败'))
+      .catch(() => message.error(t('分析任务提交失败')))
       .finally(() => (analyzing.value = false));
   }
 
@@ -164,8 +165,8 @@
     choseFile.value = file.file as File;
     formData.append('file', choseFile.value as File);
     uploadWeblogDataReq(formData).then(
-      () => message.success('上传成功'),
-      (e: any) => message.error(e?.message || '上传失败')
+      () => message.success(t('上传成功')),
+      (e: any) => message.error(e?.message || t('上传失败'))
     );
     setTimeout(reloadTable);
   };

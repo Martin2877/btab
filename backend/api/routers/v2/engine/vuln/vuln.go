@@ -2,6 +2,7 @@
 package vulnapi
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"io"
 	"path"
 	"strings"
@@ -37,12 +38,12 @@ func readUpload(c *gin.Context, limit int64) (name string, raw []byte, ok bool) 
 	}
 	defer f.Close()
 	if header.Size > limit {
-		msg.ResultSelfDefined(c, "文件过大")
+		msg.ResultSelfDefined(c, i18n.T("文件过大"))
 		return
 	}
 	raw, err = io.ReadAll(io.LimitReader(f, limit+1))
 	if err != nil || len(raw) == 0 || int64(len(raw)) > limit {
-		msg.ResultSelfDefined(c, "文件为空或过大")
+		msg.ResultSelfDefined(c, i18n.T("文件为空或过大"))
 		return
 	}
 	return header.Filename, raw, true
@@ -92,12 +93,12 @@ func Detail(c *gin.Context) {
 		tpl = db.GetNucleiTemplateBySha1(s)
 	}
 	if tpl.Id == 0 {
-		msg.ResultFailed(c, "数据库找不到模板")
+		msg.ResultFailed(c, i18n.T("数据库找不到模板"))
 		return
 	}
 	content, err := tpl.GetContent()
 	if err != nil {
-		msg.ResultFailed(c, "内容解析失败")
+		msg.ResultFailed(c, i18n.T("内容解析失败"))
 		return
 	}
 	msg.ResultSuccess(c, string(content))
@@ -120,12 +121,12 @@ func Upload(c *gin.Context) {
 		return
 	}
 	if len(raw) > vuln.MaxFileSize {
-		msg.ResultSelfDefined(c, "文件过大")
+		msg.ResultSelfDefined(c, i18n.T("文件过大"))
 		return
 	}
 	p := vuln.CleanPath(c.DefaultPostForm("path", name))
 	if p == "" || path.Ext(p) == "" {
-		msg.ResultSelfDefined(c, "非法文件名")
+		msg.ResultSelfDefined(c, i18n.T("非法文件名"))
 		return
 	}
 	kind, isTpl := vuln.Classify(p)
@@ -193,11 +194,11 @@ func applyBatch(ids []int, action string) int64 {
 func Batch(c *gin.Context) {
 	var req batchReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if req.Action != "enable" && req.Action != "disable" && req.Action != "delete" {
-		msg.ResultFailed(c, "不支持的操作")
+		msg.ResultFailed(c, i18n.T("不支持的操作"))
 		return
 	}
 	ids := req.IDs
@@ -224,19 +225,19 @@ func Batch(c *gin.Context) {
 func Delete(c *gin.Context) {
 	id := com.StrTo(c.Query("id")).MustInt()
 	if !db.ExistNucleiTemplateById(id) {
-		msg.ResultFailed(c, "删除失败")
+		msg.ResultFailed(c, i18n.T("删除失败"))
 		return
 	}
 	applyBatch([]int{id}, "delete")
 	vuln.Invalidate()
-	msg.ResultSuccess(c, "删除成功")
+	msg.ResultSuccess(c, i18n.T("删除成功"))
 }
 
 // Enable GET /api/engine/vuln/templates/enable?id=&enabled=true|false
 func Enable(c *gin.Context) {
 	id := com.StrTo(c.Query("id")).MustInt()
 	if !db.ExistNucleiTemplateById(id) {
-		msg.ResultFailed(c, "模板不存在")
+		msg.ResultFailed(c, i18n.T("模板不存在"))
 		return
 	}
 	action := "disable"
@@ -245,7 +246,7 @@ func Enable(c *gin.Context) {
 	}
 	applyBatch([]int{id}, action)
 	vuln.Invalidate()
-	msg.ResultSuccess(c, "已更新")
+	msg.ResultSuccess(c, i18n.T("已更新"))
 }
 
 type saveReq struct {
@@ -275,7 +276,7 @@ func describe(content string) gin.H {
 func Validate(c *gin.Context) {
 	var req saveReq
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Content) == "" {
-		msg.ResultFailed(c, "参数不合法：缺少 content")
+		msg.ResultFailed(c, i18n.T("参数不合法：缺少 content"))
 		return
 	}
 	msg.ResultSuccess(c, describe(req.Content))
@@ -285,11 +286,11 @@ func Validate(c *gin.Context) {
 func Save(c *gin.Context) {
 	var req saveReq
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Content) == "" {
-		msg.ResultFailed(c, "参数不合法：缺少 content")
+		msg.ResultFailed(c, i18n.T("参数不合法：缺少 content"))
 		return
 	}
 	if len(req.Content) > vuln.MaxFileSize {
-		msg.ResultFailed(c, "内容过大")
+		msg.ResultFailed(c, i18n.T("内容过大"))
 		return
 	}
 	raw := []byte(req.Content)
@@ -297,7 +298,7 @@ func Save(c *gin.Context) {
 	if req.ID > 0 {
 		t := db.GetNucleiTemplate(req.ID)
 		if t.Id == 0 {
-			msg.ResultFailed(c, "模板不存在")
+			msg.ResultFailed(c, i18n.T("模板不存在"))
 			return
 		}
 		vuln.FillMeta(&t, raw, rr)
@@ -306,11 +307,11 @@ func Save(c *gin.Context) {
 	} else {
 		p := vuln.CleanPath(req.Path)
 		if p == "" || path.Ext(p) == "" {
-			msg.ResultFailed(c, "非法路径")
+			msg.ResultFailed(c, i18n.T("非法路径"))
 			return
 		}
 		if db.GetNucleiTemplateByPath(p).Id > 0 {
-			msg.ResultFailed(c, "路径已存在")
+			msg.ResultFailed(c, i18n.T("路径已存在"))
 			return
 		}
 		vuln.SaveTemplate(p, "manual", raw, vuln.GetSettings(), rr)
@@ -334,12 +335,12 @@ func ResourceList(c *gin.Context) {
 func ResourceContent(c *gin.Context) {
 	r := db.GetNucleiResource(com.StrTo(c.Query("id")).MustInt())
 	if r.Id == 0 {
-		msg.ResultFailed(c, "资源不存在")
+		msg.ResultFailed(c, i18n.T("资源不存在"))
 		return
 	}
 	raw, err := r.GetContent()
 	if err != nil {
-		msg.ResultFailed(c, "内容解析失败")
+		msg.ResultFailed(c, i18n.T("内容解析失败"))
 		return
 	}
 	limit := com.StrTo(c.Query("limit")).MustInt()
@@ -358,7 +359,7 @@ func ResourceContent(c *gin.Context) {
 func ResourceDelete(c *gin.Context) {
 	db.DeleteNucleiResource(com.StrTo(c.Query("id")).MustInt())
 	vuln.Invalidate()
-	msg.ResultSuccess(c, "删除成功")
+	msg.ResultSuccess(c, i18n.T("删除成功"))
 }
 
 // GetSettings GET /api/engine/vuln/settings
@@ -368,7 +369,7 @@ func GetSettings(c *gin.Context) { msg.ResultSuccess(c, vuln.GetSettings()) }
 func SetSettings(c *gin.Context) {
 	var st vuln.Settings
 	if err := c.ShouldBindJSON(&st); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if err := vuln.SaveSettings(st); err != nil {
@@ -389,7 +390,7 @@ type debugReq struct {
 func Debug(c *gin.Context) {
 	var req debugReq
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Request) == "" {
-		msg.ResultFailed(c, "参数不合法：需要 request（response 可选）")
+		msg.ResultFailed(c, i18n.T("参数不合法：需要 request（response 可选）"))
 		return
 	}
 	var eng *nuclei.Engine
@@ -401,14 +402,14 @@ func Debug(c *gin.Context) {
 			t := db.GetNucleiTemplate(req.TemplateID)
 			raw, err := t.GetContent()
 			if t.Id == 0 || err != nil {
-				msg.ResultFailed(c, "模板不存在")
+				msg.ResultFailed(c, i18n.T("模板不存在"))
 				return
 			}
 			content = string(raw)
 		}
 		eng = vuln.NewEngine()
 		if err := eng.AddTemplate("debug.yaml", []byte(content)); err != nil {
-			msg.ResultFailed(c, "模板解析失败: "+err.Error())
+			msg.ResultFailed(c, i18n.T("模板解析失败: ")+err.Error())
 			return
 		}
 	default:

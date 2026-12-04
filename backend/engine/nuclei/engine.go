@@ -1,9 +1,11 @@
 package nuclei
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -177,10 +179,10 @@ func (e *Engine) Detect(exchanges []*Exchange) []Finding {
 		}
 		lastRep = time.Now()
 		if ei >= 0 {
-			e.Progress(fmt.Sprintf("%d/%d 模板 %s · 交互 %d/%d", ti+1, total, name, ei+1, nx))
+			e.Progress(fmt.Sprintf(i18n.T("%d/%d 模板 %s · 交互 %d/%d"), ti+1, total, name, ei+1, nx))
 			return
 		}
-		e.Progress(fmt.Sprintf("%d/%d 模板 %s", ti+1, total, name))
+		e.Progress(fmt.Sprintf(i18n.T("%d/%d 模板 %s"), ti+1, total, name))
 	}
 	for ti, t := range e.Templates {
 		if ti == 0 || ti == total-1 || time.Since(lastRep) > 300*time.Millisecond {
@@ -311,8 +313,62 @@ func weakSigLiteral(lit string) bool {
 			return true
 		}
 	}
+	// 纯字母数字短词（quick/admin/login/test1 等）可作为子串命中任意英文文本，
+	// 单独命中不代表载荷特征；真实攻击特征通常含路径/编码/标点等元字符
+	if len(l) < 8 {
+		alnum := len(l) > 0
+		for _, r := range l {
+			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9') {
+				alnum = false
+				break
+			}
+		}
+		if alnum {
+			return true
+		}
+	}
+	// 纯路径字符字面量（/index.html、/api/users、.com 等）是通用 web 词汇，
+	// 出现在正常请求中的概率极高；仅当足够长（≥16）或含 .. 穿越符时才有区分度
+	if !strings.Contains(l, "..") && len(l) < 16 && pathLiteralRe.MatchString(l) {
+		return true
+	}
+	// 单个 HTML 标签（</html>、<body> 等）普遍存在于正常页面与模板
+	if htmlTagRe.MatchString(l) {
+		return true
+	}
+	// HTTP 方法开头的请求行片段（get /、post /form 等）：任意正常请求都会命中
+	if len(l) < 16 && methodPathRe.MatchString(l) {
+		return true
+	}
+	// 纯键值赋值片段（name=、id=42、password=xxx、{"name": "x" 等 JSON 键片段）：
+	// 字符集限定后不含编码/引号闭合等攻击元字符，字段名本身是通用词汇
+	if kvAssignRe.MatchString(l) || jsonKeyRe.MatchString(l) {
+		return true
+	}
+	// 纯标点片段（": "、"\",\""、{ 等）：JSON/分隔符碎片无任何区分度
+	if jsonPunctRe.MatchString(l) {
+		return true
+	}
 	return false
 }
+
+// pathLiteralRe 仅含 URL 路径字符的整串（字母数字与 . _ ~ / : -）
+var pathLiteralRe = regexp.MustCompile(`^[\w./~:-]+$`)
+
+// htmlTagRe 单个 HTML 开/闭标签
+var htmlTagRe = regexp.MustCompile(`^</?[a-z][a-z0-9 ]*>$`)
+
+// methodPathRe HTTP 方法 + 路径片段
+var methodPathRe = regexp.MustCompile(`^(get|post|put|delete|head|options|patch|trace|connect)\s`)
+
+// kvAssignRe 纯文本键值对（key=、key=value，值不含元字符）
+var kvAssignRe = regexp.MustCompile(`^[.\w-]+\s*=\s*[.\w-]*$`)
+
+// jsonKeyRe JSON 键片段（{"name":、{"name": "x）
+var jsonKeyRe = regexp.MustCompile(`^\{?\s*"[\w-]+"\s*:\s*"?[.\w-]*"?\s*\}?$`)
+
+// jsonPunctRe 纯标点/分隔符碎片（": "、"},{"、"\": \"" 等）
+var jsonPunctRe = regexp.MustCompile(`^[{}\[\]":',\s\\]+$`)
 
 // sigLitKey 归一化模板字面量：过短（<4）的片段无区分度直接丢弃，过长的截断
 func sigLitKey(lit string) string {

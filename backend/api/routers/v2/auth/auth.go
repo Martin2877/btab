@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"github.com/Martin2877/blue-team-box/api/msg"
 	"github.com/Martin2877/blue-team-box/pkg/db"
 	"github.com/Martin2877/blue-team-box/pkg/util"
@@ -30,7 +31,7 @@ func Login(c *gin.Context) {
 	login := Auth{}
 	err := c.ShouldBindJSON(&login)
 	if err != nil {
-		c.JSON(msg.ErrResp("用户名密码不可为空"))
+		c.JSON(msg.ErrResp(i18n.T("用户名密码不可为空")))
 		return
 	}
 
@@ -42,7 +43,7 @@ func Login(c *gin.Context) {
 	if isExist {
 		token, err := util.GenerateToken(username, password)
 		if err != nil {
-			c.JSON(msg.ErrResp("token生成失败"))
+			c.JSON(msg.ErrResp(i18n.T("token生成失败")))
 			return
 		} else {
 			data["token"] = token
@@ -52,7 +53,7 @@ func Login(c *gin.Context) {
 			return
 		}
 	} else {
-		c.JSON(msg.ErrResp("用户名/密码错误"))
+		c.JSON(msg.ErrResp(i18n.T("用户名/密码错误")))
 		return
 	}
 }
@@ -70,22 +71,22 @@ func Reset(c *gin.Context) {
 	resetPwd := ResetPwd{}
 	err := c.ShouldBindJSON(&resetPwd)
 	if err != nil {
-		c.JSON(msg.ErrResp("原密码、新密码不可为空"))
+		c.JSON(msg.ErrResp(i18n.T("原密码、新密码不可为空")))
 		return
 	}
 	token := c.Request.Header.Get("Authorization")
 	claims, err := util.ParseToken(token)
 	if err != nil || claims == nil {
-		c.JSON(msg.ErrResp("token校验失败"))
+		c.JSON(msg.ErrResp(i18n.T("token校验失败")))
 		return
 	}
 	isExist, auth := db.CheckAuth(claims.Username, resetPwd.Password)
 	if isExist {
 		// 修改密码
 		db.ResetPassword(auth.Id,resetPwd.NewPassword)
-		c.JSON(msg.SuccessResp("密码更新成功"))
+		c.JSON(msg.SuccessResp(i18n.T("密码更新成功")))
 	} else {
-		c.JSON(msg.ErrResp("密码错误"))
+		c.JSON(msg.ErrResp(i18n.T("密码错误")))
 	}
 }
 
@@ -101,7 +102,7 @@ func Self(c *gin.Context) {
 	token := c.Request.Header.Get("Authorization")
 	claims, err := util.ParseToken(token)
 	if err != nil || claims == nil {
-		c.JSON(msg.ErrResp("token校验失败"))
+		c.JSON(msg.ErrResp(i18n.T("token校验失败")))
 		return
 	}
 	userInfo := make(map[string]string)
@@ -120,6 +121,6 @@ func Self(c *gin.Context) {
 // @Router /api/v1/user/logout [get]
 func Logout(c *gin.Context) {
 	// 后端伪登出 todo:优化jwt
-	c.JSON(msg.SuccessResp("登出成功"))
+	c.JSON(msg.SuccessResp(i18n.T("登出成功")))
 	return
 }

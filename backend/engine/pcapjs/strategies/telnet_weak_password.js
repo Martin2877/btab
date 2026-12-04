@@ -25,7 +25,7 @@ function process(pcap, util) {
       if (s.state === "result") {
         var ok = !/incorrect|failed|denied/i.test(d);
         events.push({
-          name: "Telnet登录" + (ok ? "成功" : "失败"),
+          name: ok ? "Telnet登录成功" : "Telnet登录失败",
           desc: "源IP:" + s.client + " 连接 " + s.server + " 使用 " + s.user + "/" + s.pass + " 登录" + (ok ? "成功" : "失败") + "，" + strength(s.pass),
           src: [s.client], dst: [s.server]
         });

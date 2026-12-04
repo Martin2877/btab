@@ -1,6 +1,7 @@
 package license
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"github.com/Martin2877/blue-team-box/api/msg"
 	"github.com/gin-gonic/gin"
 )
@@ -10,5 +11,5 @@ import (
 
 // GetDateLine 返回固定的“永久有效”
 func GetDateLine(c *gin.Context) {
-	msg.ResultSuccess(c, "永久有效")
+	msg.ResultSuccess(c, i18n.T("永久有效"))
 }

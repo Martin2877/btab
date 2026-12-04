@@ -6,6 +6,7 @@ import (
 	"github.com/Martin2877/blue-team-box/api/msg"
 	"github.com/Martin2877/blue-team-box/engine/pcapjs"
 	"github.com/Martin2877/blue-team-box/pkg/db"
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"github.com/gin-gonic/gin"
 	"github.com/unknwon/com"
 )
@@ -75,6 +76,9 @@ func GetSecType(c *gin.Context) {
 	field := db.SecTypeSearchField{Search: c.Query("search")}
 	page, pageSize = msg.NormalizePageParams(page, pageSize)
 	list := db.GetSecTypes(page, pageSize, &field)
+	for i := range list {
+		list[i].Name = i18n.T(list[i].Name)
+	}
 	total := db.GetSecTypeTotal(&field)
 	msg.ResultSuccess(c, SecTypeTableResult{Page: page, PageSize: pageSize, List: list, PageCount: msg.PageCount(total, pageSize)})
 }
@@ -87,6 +91,10 @@ func GetStrategy(c *gin.Context) {
 	field := db.StrategySearchField{Search: c.Query("search")}
 	page, pageSize = msg.NormalizePageParams(page, pageSize)
 	list := db.GetStrategys(page, pageSize, &field)
+	// 库中存的是脚本 INFO.name（中文原文），输出层按当前语言翻译；未收录的自定义名原样透传
+	for i := range list {
+		list[i].Name = i18n.T(list[i].Name)
+	}
 	total := db.GetStrategyTotal(&field)
 	msg.ResultSuccess(c, StrategyTableResult{Page: page, PageSize: pageSize, List: list, PageCount: msg.PageCount(total, pageSize)})
 }

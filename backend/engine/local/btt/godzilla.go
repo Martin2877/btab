@@ -1,6 +1,7 @@
 package btt
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"crypto/md5"
 	"encoding/hex"
 	"fmt"
@@ -38,13 +39,13 @@ func godzillaDecryptRaw(raw []byte, pass, key, enc string) ([]byte, string, stri
 		if b, err := looseBase64Decode(string(raw)); err == nil {
 			return b, "", "base64", nil
 		}
-		return nil, "", "", fmt.Errorf("base64 解码失败")
+		return nil, "", "", fmt.Errorf(i18n.T("base64 解码失败"))
 	case "aes_raw":
 		return tryKeysAES(raw, candidates, "aes_raw")
 	case "xor_raw":
 		return tryKeysXOR(raw, candidates, "xor_raw")
 	default:
-		return nil, "", "", fmt.Errorf("未知加密模式: %s", enc)
+		return nil, "", "", fmt.Errorf(i18n.Tf("未知加密模式: %s", enc))
 	}
 }
 
@@ -60,7 +61,7 @@ func tryKeysAES(raw []byte, candidates [][]byte, enc string) ([]byte, string, st
 			lastErr = err
 		}
 	}
-	return nil, "", "", fmt.Errorf("AES 解密失败: %v", lastErr)
+	return nil, "", "", fmt.Errorf(i18n.Tf("AES 解密失败: %v", lastErr))
 }
 
 func tryKeysXOR(raw []byte, candidates [][]byte, enc string) ([]byte, string, string, error) {
@@ -79,7 +80,7 @@ func tryKeysXOR(raw []byte, candidates [][]byte, enc string) ([]byte, string, st
 		}
 	}
 	if best == nil {
-		return nil, "", "", fmt.Errorf("XOR 解密失败")
+		return nil, "", "", fmt.Errorf(i18n.T("XOR 解密失败"))
 	}
 	return best, bestKey, enc, nil
 }
@@ -114,7 +115,7 @@ func scorePlain(b []byte) float64 {
 func GodzillaDecrypt(data, pass, key, enc string) (*GodzillaResult, error) {
 	data = strings.TrimSpace(data)
 	if data == "" {
-		return nil, fmt.Errorf("内容为空")
+		return nil, fmt.Errorf(i18n.T("内容为空"))
 	}
 
 	// 统一把输入转成密文字节 + 传输编码
@@ -138,7 +139,7 @@ func GodzillaDecrypt(data, pass, key, enc string) (*GodzillaResult, error) {
 		case strings.HasSuffix(enc, "_base64"):
 			b, err := looseBase64Decode(data)
 			if err != nil {
-				return nil, fmt.Errorf("base64 解码失败: %v", err)
+				return nil, fmt.Errorf(i18n.Tf("base64 解码失败: %v", err))
 			}
 			raw = b
 			transport = "base64"
@@ -146,7 +147,7 @@ func GodzillaDecrypt(data, pass, key, enc string) (*GodzillaResult, error) {
 		case enc == "base64":
 			b, err := looseBase64Decode(data)
 			if err != nil {
-				return nil, fmt.Errorf("base64 解码失败: %v", err)
+				return nil, fmt.Errorf(i18n.Tf("base64 解码失败: %v", err))
 			}
 			out, note := postProcess(b)
 			return &GodzillaResult{Enc: "base64", Output: out, Note: note}, nil
@@ -188,5 +189,5 @@ func GodzillaDecrypt(data, pass, key, enc string) (*GodzillaResult, error) {
 		}
 		return res, nil
 	}
-	return nil, fmt.Errorf("解密失败: %v", lastErr)
+	return nil, fmt.Errorf(i18n.Tf("解密失败: %v", lastErr))
 }

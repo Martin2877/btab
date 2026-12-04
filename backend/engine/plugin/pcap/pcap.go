@@ -1,6 +1,7 @@
 package pcap
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"errors"
 	"fmt"
 	"os"
@@ -60,7 +61,7 @@ func (plugin *Pcap) Set(key string, value interface{}) {
 
 func (plugin *Pcap) Check() error {
 	if plugin.File == "" {
-		return errors.New("参数检查不通过, file 为空")
+		return errors.New(i18n.T("参数检查不通过, file 为空"))
 	}
 	return nil
 }
@@ -77,7 +78,7 @@ func (plugin *Pcap) Exec() error {
 	if !file.Exists(filePath) {
 		plugin.State = db.StateFinish
 		plugin.FinalStatus = db.FinalStatusFailed
-		return errors.New("文件不存在")
+		return errors.New(i18n.T("文件不存在"))
 	}
 	err := pcaper.Load(filePath)
 	if err != nil {
@@ -101,7 +102,7 @@ func (plugin *Pcap) Exec() error {
 	if result == "" {
 		plugin.State = db.StateFinish
 		plugin.FinalStatus = db.FinalStatusFailed
-		return errors.New("pcap 解析结果为空，请检查文件格式与过滤条件")
+		return errors.New(i18n.T("pcap 解析结果为空，请检查文件格式与过滤条件"))
 	}
 	plugin.Result = result
 	plugin.State = db.StateFinish

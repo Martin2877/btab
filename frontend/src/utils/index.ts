@@ -87,10 +87,13 @@ export function generatorMenu(routerMap: Array<any>) {
   return filterRouter(routerMap).map((item) => {
     const isRoot = isRootRouter(item);
     const info = isRoot ? item.children[0] : item;
+    // naive-ui 菜单优先渲染 title 字段，meta.title(中文) 会盖过 label，需一并覆盖
+    const label = menuLabel(info);
     const currentMenu = {
       ...info,
       ...info.meta,
-      label: menuLabel(info),
+      label,
+      title: label,
       key: info.name,
       icon: isRoot ? item.meta?.icon : info.meta?.icon,
     };
@@ -115,10 +118,12 @@ export function generatorMenuMix(routerMap: Array<any>, routerName: string, loca
       const isRoot = isRootRouter(item);
       const info = isRoot ? item.children[0] : item;
       info.children = undefined;
+      const label = menuLabel(info);
       const currentMenu = {
         ...info,
         ...info.meta,
-        label: menuLabel(info),
+        label,
+        title: label,
         key: info.name,
       };
       firstRouter.push(currentMenu);
@@ -136,10 +141,12 @@ export function getChildrenRouter(routerMap: Array<any>) {
   return filterRouter(routerMap).map((item) => {
     const isRoot = isRootRouter(item);
     const info = isRoot ? item.children[0] : item;
+    const label = menuLabel(info);
     const currentMenu = {
       ...info,
       ...info.meta,
-      label: menuLabel(info),
+      label,
+      title: label,
       key: info.name,
     };
     // 是否有子菜单，并递归处理

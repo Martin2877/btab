@@ -1,6 +1,7 @@
 package plugin
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"fmt"
 	"github.com/Martin2877/blue-team-box/api/msg"
 	"github.com/Martin2877/blue-team-box/engine/plugin"
@@ -18,7 +19,7 @@ func SubmitOnce(c *gin.Context) {
 	paJson := Params{}
 	err := c.ShouldBindJSON(&paJson)
 	if err != nil {
-		msg.ResultFailed(c,"参数不合法:"+err.Error())
+		msg.ResultFailed(c,i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	fmt.Println(paJson)

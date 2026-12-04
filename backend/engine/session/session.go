@@ -18,6 +18,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
+
 	"github.com/Martin2877/blue-team-box/engine/nuclei"
 )
 
@@ -158,9 +160,9 @@ func printable(b []byte) float64 {
 func plausible(b []byte) (string, bool) {
 	switch {
 	case len(b) > 4 && bytes.Equal(b[:4], []byte{0xca, 0xfe, 0xba, 0xbe}):
-		return fmt.Sprintf("[Java class %d 字节，魔数 CAFEBABE]%s", len(b), classStrings(b)), true
+		return fmt.Sprintf(i18n.T("[Java class %d 字节，魔数 CAFEBABE]%s"), len(b), classStrings(b)), true
 	case len(b) > 4 && bytes.Equal(b[:4], []byte{0xac, 0xed, 0x00, 0x05}):
-		return fmt.Sprintf("[Java 序列化数据 %d 字节]", len(b)), true
+		return fmt.Sprintf(i18n.T("[Java 序列化数据 %d 字节]"), len(b)), true
 	case len(b) > 8 && printable(b) > 0.9:
 		return string(b), true
 	}
@@ -259,11 +261,11 @@ func detectBehinder(g []*nuclei.Exchange) *Finding {
 		}
 		src := "内置默认密钥(rebeyond)"
 		if kc.frame > 0 {
-			src = fmt.Sprintf("前置会话 frame %d 响应中的协商密钥", kc.frame)
+			src = fmt.Sprintf(i18n.T("前置会话 frame %d 响应中的协商密钥"), kc.frame)
 			f.Frames = append(f.Frames, kc.frame)
 		}
-		f.Title = "冰蝎(Behinder) webshell 通信"
-		f.Detail = fmt.Sprintf("使用 %s %q，成功解密 %d 帧加密通信", src, kc.key, len(f.Decoded))
+		f.Title = i18n.T("冰蝎(Behinder) webshell 通信")
+		f.Detail = fmt.Sprintf(i18n.T("使用 %s %q，成功解密 %d 帧加密通信"), src, kc.key, len(f.Decoded))
 		sort.Ints(f.Frames)
 		return f
 	}

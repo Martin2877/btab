@@ -1,16 +1,16 @@
 <template>
   <n-card :bordered="false" class="proCard">
     <n-tabs v-model:value="tab" type="line" animated>
-      <n-tab-pane name="overview" tab="概览">
+      <n-tab-pane name="overview" :tab="$t('概览')">
         <Overview :active="tab === 'overview'" @goto="onGoto" />
       </n-tab-pane>
-      <n-tab-pane name="scripts" tab="检测脚本" display-directive="show:lazy">
+      <n-tab-pane name="scripts" :tab="$t('检测脚本')" display-directive="show:lazy">
         <Scripts ref="scriptRef" @debug="onDebug" @goto="onGoto" />
       </n-tab-pane>
-      <n-tab-pane name="guide" tab="开发指南" display-directive="show:lazy">
+      <n-tab-pane name="guide" :tab="$t('开发指南')" display-directive="show:lazy">
         <Guide />
       </n-tab-pane>
-      <n-tab-pane name="debug" tab="脚本调试" display-directive="show:lazy">
+      <n-tab-pane name="debug" :tab="$t('脚本调试')" display-directive="show:lazy">
         <Debug :script-id="debugId" />
       </n-tab-pane>
     </n-tabs>

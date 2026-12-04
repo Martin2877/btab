@@ -8,7 +8,7 @@
 >
   <n-space vertical>
     <n-input
-      placeholder="填写序列化内容，如： aced0005740004414243447071007e0000"
+      :placeholder="$t('填写序列化内容，如： aced0005740004414243447071007e0000')"
       type="textarea"
       size="medium"
       :autosize="{
@@ -20,14 +20,14 @@
     />
   </n-space>
   <n-space>
-      <n-button type="primary" :loading="formBtnLoading" @click="textSubmit">提交</n-button>
-      <n-button @click="fillSample">示例</n-button>
-      <n-button @click="resetForm">重置</n-button>
+      <n-button type="primary" :loading="formBtnLoading" @click="textSubmit">{{ $t('提交') }}</n-button>
+      <n-button @click="fillSample">{{ $t('示例') }}</n-button>
+      <n-button @click="resetForm">{{ $t('重置') }}</n-button>
     </n-space>
 
     <n-space vertical>
     <n-input
-      placeholder="序列化解析结果"
+      :placeholder="$t('序列化解析结果')"
       type="textarea"
       size="medium"
       :autosize="{
@@ -47,6 +47,7 @@
 import { reactive, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import { addOnceToolsPluginList} from '@/api/table/list';
+import { t } from '@/locales';
 
 
 
@@ -92,7 +93,7 @@ function textSubmit(e) {
           }
         });
       } else {
-        message.error('请填写完整信息');
+        message.error(t('请填写完整信息'));
       }
       formBtnLoading.value = false;
     });

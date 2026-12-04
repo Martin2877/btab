@@ -1,6 +1,7 @@
 package plugin
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"context"
 	"errors"
 )
@@ -16,7 +17,7 @@ func NewPlugin(name string) (*Plugins, error) {
 		pgs.Plugin = factory()
 		return pgs, nil
 	}
-	return nil, errors.New("找不到相应插件")
+	return nil, errors.New(i18n.T("找不到相应插件"))
 }
 
 func (ins *Plugins) Init(plugin string) error {
@@ -25,7 +26,7 @@ func (ins *Plugins) Init(plugin string) error {
 		ins.Plugin = factory()
 		return nil
 	}
-	return errors.New("找不到相应插件")
+	return errors.New(i18n.T("找不到相应插件"))
 }
 
 func (ins *Plugins) Run(ctx context.Context, payloads map[string]string) error {

@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -81,12 +82,12 @@ func parseDetectRequest(c *gin.Context) (*NucleiDetectRequest, func(), bool) {
 	if strings.HasPrefix(c.ContentType(), "multipart/form-data") {
 		header, err := c.FormFile("file")
 		if err != nil {
-			msg.ResultFailed(c, "缺少上传文件: "+err.Error())
+			msg.ResultFailed(c, i18n.T("缺少上传文件: ")+err.Error())
 			return nil, cleanup, false
 		}
 		name := file.SafeFileName(header.Filename)
 		if name == "" {
-			msg.ResultFailed(c, "非法文件名")
+			msg.ResultFailed(c, i18n.T("非法文件名"))
 			return nil, cleanup, false
 		}
 		tmp := filepath.Join(os.TempDir(), fmt.Sprintf("btab_%d_%s", time.Now().UnixNano(), name))
@@ -104,13 +105,13 @@ func parseDetectRequest(c *gin.Context) (*NucleiDetectRequest, func(), bool) {
 		}
 	} else {
 		if err := c.ShouldBindJSON(&req); err != nil {
-			msg.ResultFailed(c, "参数不合法:"+err.Error())
+			msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 			return nil, cleanup, false
 		}
 		if req.File != "" {
 			abs, err := filepath.Abs(req.File)
 			if err != nil || !file.Exists(abs) {
-				msg.ResultFailed(c, "文件不存在: "+req.File)
+				msg.ResultFailed(c, i18n.T("文件不存在: ")+req.File)
 				return nil, cleanup, false
 			}
 			req.File = abs
@@ -120,7 +121,7 @@ func parseDetectRequest(c *gin.Context) (*NucleiDetectRequest, func(), bool) {
 		ex.Normalize()
 	}
 	if req.File == "" && len(req.Exchanges) == 0 {
-		msg.ResultFailed(c, "需要 pcap 文件或 exchanges")
+		msg.ResultFailed(c, i18n.T("需要 pcap 文件或 exchanges"))
 		return nil, cleanup, false
 	}
 	return req, cleanup, true
@@ -139,7 +140,7 @@ func NucleiDetect(c *gin.Context) {
 	}
 	eng, loadErrs := loadNucleiEngine(req)
 	if len(eng.Templates) == 0 {
-		msg.ResultFailed(c, "没有可用的 nuclei 模板，请先在“检测引擎-漏洞检测引擎”中上传并启用，或通过 templates/templates_dir 提供")
+		msg.ResultFailed(c, i18n.T("没有可用的 nuclei 模板，请先在“检测引擎-漏洞检测引擎”中上传并启用，或通过 templates/templates_dir 提供"))
 		return
 	}
 	exchanges := req.Exchanges

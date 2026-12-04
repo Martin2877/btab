@@ -1,23 +1,22 @@
 <template>
   <div>
-    <n-card :bordered="false" class="proCard" title="系统设置">
+    <n-card :bordered="false" class="proCard" :title="$t('系统设置')">
       <n-alert
         v-if="loaded && tshark.ok"
         type="success"
         :show-icon="true"
         style="margin-bottom: 16px"
       >
-        tshark 可用：{{ tshark.resolved }}
+        {{ $t('tshark 可用：') }}{{ tshark.resolved }}
       </n-alert>
       <n-alert v-else-if="loaded" type="warning" :show-icon="true" style="margin-bottom: 16px">
-        {{ tshark.error || '未检测到可用的 tshark' }}，请在下方配置正确的 tshark 路径，或将
-        tshark 加入 PATH 后点击「自动检测」。
+        {{ tshark.error || $t('未检测到可用的 tshark') }}{{ $t('，请在下方配置正确的 tshark 路径，或将 tshark 加入 PATH 后点击「自动检测」。') }}
       </n-alert>
 
       <n-form :label-width="140" label-placement="left" style="max-width: 720px">
-        <n-divider title-placement="left">流量检测</n-divider>
+        <n-divider title-placement="left">{{ $t('流量检测') }}</n-divider>
 
-        <n-form-item label="tshark 路径">
+        <n-form-item :label="$t('tshark 路径')">
           <n-input-group>
             <n-select
               v-model:value="form.tsharkPath"
@@ -25,39 +24,39 @@
               filterable
               tag
               clearable
-              placeholder="如 C:\Program Files\Wireshark\tshark.exe，或填 tshark 走 PATH 查找"
+              :placeholder="$t('如 C:\\Program Files\\Wireshark\\tshark.exe，或填 tshark 走 PATH 查找')"
             />
-            <n-button :loading="detecting" @click="detectTshark">自动检测</n-button>
+            <n-button :loading="detecting" @click="detectTshark">{{ $t('自动检测') }}</n-button>
           </n-input-group>
         </n-form-item>
-        <n-form-item label="tshark 超时(秒)">
+        <n-form-item :label="$t('tshark 超时(秒)')">
           <n-input-number v-model:value="form.tsharkTimeout" :min="1" :max="3600" />
         </n-form-item>
 
-        <n-divider title-placement="left">网络</n-divider>
+        <n-divider title-placement="left">{{ $t('网络') }}</n-divider>
 
-        <n-form-item label="HTTP 代理">
+        <n-form-item :label="$t('HTTP 代理')">
           <n-input
             v-model:value="form.proxy"
-            placeholder="留空不使用代理，如 socks5://127.0.0.1:3210"
+            :placeholder="$t('留空不使用代理，如 socks5://127.0.0.1:3210')"
           />
         </n-form-item>
 
-        <n-divider title-placement="left">系统</n-divider>
+        <n-divider title-placement="left">{{ $t('系统') }}</n-divider>
 
-        <n-form-item label="启动时打开浏览器">
+        <n-form-item :label="$t('启动时打开浏览器')">
           <n-switch v-model:value="form.open_browser" />
         </n-form-item>
 
         <n-form-item label=" ">
           <n-space>
-            <n-button type="primary" :loading="saving" @click="save">保存配置</n-button>
-            <n-button @click="load">重新加载</n-button>
+            <n-button type="primary" :loading="saving" @click="save">{{ $t('保存配置') }}</n-button>
+            <n-button @click="load">{{ $t('重新加载') }}</n-button>
           </n-space>
         </n-form-item>
       </n-form>
 
-      <n-text depth="3" v-if="configFile">配置文件：{{ configFile }}</n-text>
+      <n-text depth="3" v-if="configFile">{{ $t('配置文件：') }}{{ configFile }}</n-text>
     </n-card>
   </div>
 </template>
@@ -66,6 +65,7 @@
   import { computed, reactive, ref } from 'vue';
   import { useMessage } from 'naive-ui';
   import { getSystemConfig, updateSystemConfig, getTsharkStatus } from '@/api/system/system';
+  import { t } from '@/locales';
 
   const message = useMessage();
 
@@ -103,7 +103,7 @@
   function load() {
     getSystemConfig()
       .then(applyConfig)
-      .catch(() => message.error('获取系统配置失败'));
+      .catch(() => message.error(t('获取系统配置失败')));
   }
 
   function detectTshark() {
@@ -113,12 +113,12 @@
         tshark.value = resp;
         if (resp && resp.ok && resp.resolved) {
           form.tsharkPath = resp.resolved;
-          message.success('已检测到 tshark：' + resp.resolved);
+          message.success(t('已检测到 tshark：') + resp.resolved);
         } else {
-          message.warning('未检测到 tshark，请安装 Wireshark 后手动填写路径');
+          message.warning(t('未检测到 tshark，请安装 Wireshark 后手动填写路径'));
         }
       })
-      .catch(() => message.error('探测失败'))
+      .catch(() => message.error(t('探测失败')))
       .finally(() => (detecting.value = false));
   }
 
@@ -132,13 +132,13 @@
     })
       .then((resp) => {
         if (resp && resp.code === 200) {
-          message.success('配置已保存并生效');
+          message.success(t('配置已保存并生效'));
           if (resp.result) applyConfig(resp.result);
         } else {
-          message.error((resp && resp.message) || '保存失败');
+          message.error((resp && resp.message) || t('保存失败'));
         }
       })
-      .catch((e) => message.error('保存失败: ' + e))
+      .catch((e) => message.error(t('保存失败') + ': ' + e))
       .finally(() => (saving.value = false));
   }
 

@@ -113,7 +113,7 @@
   import { useProjectSettingStore } from '@/store/modules/projectSetting';
   import { useThemeVars } from 'naive-ui';
   import { useGo } from '@/hooks/web/usePage';
-  import { tt } from '@/locales';
+  import { t, tt } from '@/locales';
 
   export default defineComponent({
     name: 'TabsView',
@@ -209,24 +209,24 @@
         const isDisabled = unref(tabsList).length <= 1;
         return [
           {
-            label: '刷新当前',
+            label: t('刷新当前'),
             key: '1',
             icon: renderIcon(ReloadOutlined),
           },
           {
-            label: `关闭当前`,
+            label: t('关闭当前'),
             key: '2',
             disabled: unref(isCurrent) || isDisabled,
             icon: renderIcon(CloseOutlined),
           },
           {
-            label: '关闭其他',
+            label: t('关闭其他'),
             key: '3',
             disabled: isDisabled,
             icon: renderIcon(ColumnWidthOutlined),
           },
           {
-            label: '关闭全部',
+            label: t('关闭全部'),
             key: '4',
             disabled: isDisabled,
             icon: renderIcon(MinusOutlined),
@@ -312,7 +312,7 @@
       // 关闭当前页面
       const removeTab = (route) => {
         if (tabsList.value.length === 1) {
-          return message.warning('这已经是最后一页，不能再关闭了！');
+          return message.warning(t('这已经是最后一页，不能再关闭了！'));
         }
         delKeepAliveCompName();
         tabsViewStore.closeCurrentTab(route);

@@ -3,13 +3,13 @@
     <n-space style="margin-bottom: 12px" align="center">
       <n-input
         v-model:value="search"
-        placeholder="搜索任务名称/内容"
+        :placeholder="$t('搜索任务名称/内容')"
         clearable
         style="width: 260px"
         @keyup.enter="reload()"
       />
-      <n-button type="primary" @click="reload()">查询</n-button>
-      <n-button @click="goHome">新建分析</n-button>
+      <n-button type="primary" @click="reload()">{{ $t('查询') }}</n-button>
+      <n-button @click="goHome">{{ $t('新建分析') }}</n-button>
     </n-space>
     <n-data-table
       remote
@@ -29,6 +29,7 @@
   import { NTag, NButton, NSpace, NProgress, useMessage, useDialog } from 'naive-ui';
   import { useRouter } from 'vue-router';
   import { getAnalyzeTasks, delAnalyzeTask } from '@/api/analyze';
+  import { t, displayInputName } from '@/locales';
 
   const message = useMessage();
   const dialog = useDialog();
@@ -43,7 +44,7 @@
     itemCount: 0,
     showSizePicker: true,
     pageSizes: [10, 20, 50],
-    prefix: ({ itemCount }) => `共 ${itemCount} 条`,
+    prefix: ({ itemCount }) => t('共 {n} 条', { n: itemCount }),
     onUpdatePage: (p: number) => {
       pagination.page = p;
       load();
@@ -57,33 +58,37 @@
 
   const stateTag = (s: number) =>
     s === 1
-      ? h(NTag, { type: 'info', size: 'small', bordered: false }, () => '分析中')
+      ? h(NTag, { type: 'info', size: 'small', bordered: false }, () => t('分析中'))
       : s === 4
-      ? h(NTag, { type: 'success', size: 'small', bordered: false }, () => '已完成')
-      : h(NTag, { type: 'error', size: 'small', bordered: false }, () => '失败');
+      ? h(NTag, { type: 'success', size: 'small', bordered: false }, () => t('已完成'))
+      : h(NTag, { type: 'error', size: 'small', bordered: false }, () => t('失败'));
 
-  const inputTag = (t: string) =>
-    t === 'pcap'
-      ? h(NTag, { type: 'warning', size: 'small', bordered: false }, () => '流量包')
-      : t === 'log'
-      ? h(NTag, { type: 'info', size: 'small', bordered: false }, () => 'web日志')
-      : h(NTag, { size: 'small', bordered: false }, () => '文本');
+  const inputTag = (ty: string) =>
+    ty === 'pcap'
+      ? h(NTag, { type: 'warning', size: 'small', bordered: false }, () => t('流量包'))
+      : ty === 'log'
+      ? h(NTag, { type: 'info', size: 'small', bordered: false }, () => t('web日志'))
+      : h(NTag, { size: 'small', bordered: false }, () => t('文本'));
 
   const columns = computed<any[]>(() => [
     { title: 'ID', key: 'id', width: 60 },
-    { title: '任务', key: 'name', width: 220, ellipsis: { tooltip: true } },
+    { title: t('任务'), key: 'name', width: 220, ellipsis: { tooltip: true } },
     {
-      title: '输入',
+      title: t('输入'),
       key: 'input',
       width: 160,
       render: (r) =>
         h('div', [
           inputTag(r.input_type),
-          h('div', { style: 'font-size:12px;color:#999;margin-top:2px' }, r.input_name),
+          h(
+            'div',
+            { style: 'font-size:12px;color:#999;margin-top:2px' },
+            displayInputName(r.input_name)
+          ),
         ]),
     },
     {
-      title: '状态',
+      title: t('状态'),
       key: 'state',
       width: 110,
       render: (r) => {
@@ -104,7 +109,7 @@
             h(
               'div',
               { style: 'font-size:11px;color:#999;margin-top:2px' },
-              `${p.current || '分析中'} ${p.done}/${p.total}`
+              `${p.current || t('分析中')} ${p.done}/${p.total}`
             ),
           ]);
         }
@@ -112,7 +117,7 @@
       },
     },
     {
-      title: '结论',
+      title: t('结论'),
       key: 'verdict',
       ellipsis: { tooltip: true },
       render: (r) =>
@@ -120,13 +125,13 @@
           ? h(
               NTag,
               { type: 'error', size: 'small', bordered: false },
-              () => r.verdict || '检出风险'
+              () => r.verdict || t('检出风险')
             )
           : h('span', { style: 'color:#666;font-size:12px' }, r.verdict || '-'),
     },
-    { title: '时间', key: 'CreatedAt', width: 170, render: (r) => fmtTime(r.CreatedAt) },
+    { title: t('时间'), key: 'CreatedAt', width: 170, render: (r) => fmtTime(r.CreatedAt) },
     {
-      title: '操作',
+      title: t('操作'),
       key: 'action',
       width: 150,
       fixed: 'right',
@@ -140,12 +145,12 @@
               secondary: true,
               onClick: () => openReport(r),
             },
-            () => '报告'
+            () => t('报告')
           ),
           h(
             NButton,
             { size: 'tiny', text: true, type: 'error', onClick: () => del(r) },
-            () => '删除'
+            () => t('删除')
           ),
         ]),
     },
@@ -181,13 +186,13 @@
   }
   function del(r: any) {
     dialog.warning({
-      title: '删除任务',
-      content: `确认删除任务「${r.name}」及其报告？`,
-      positiveText: '删除',
-      negativeText: '取消',
+      title: t('删除任务'),
+      content: t('确认删除任务「{name}」及其报告？', { name: r.name }),
+      positiveText: t('删除'),
+      negativeText: t('取消'),
       onPositiveClick: () =>
         delAnalyzeTask({ id: r.id }).then(() => {
-          message.success('已删除');
+          message.success(t('已删除'));
           load();
         }),
     });

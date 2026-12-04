@@ -22,6 +22,7 @@ const urlPrefix = globSetting.urlPrefix || '';
 
 import router from '@/router';
 import { storage } from '@/utils/Storage';
+import { t } from '@/locales';
 
 /**
  * @description: 数据处理，方便区分多种处理方式
@@ -58,7 +59,7 @@ const transform: AxiosTransform = {
 
     if (!data) {
       // return '[HTTP] Request has no return value';
-      throw new Error('请求出错，请稍候重试');
+      throw new Error(t('请求出错，请稍候重试'));
     }
     //  这里 code，result，message为 后台统一的字段，需要修改为项目自己的接口返回格式
     const { code, result, message } = data;
@@ -70,17 +71,17 @@ const transform: AxiosTransform = {
         // 是否显示自定义信息提示
         $dialog.success({
           type: 'success',
-          content: successMessageText || message || '操作成功！',
+          content: successMessageText || message || t('操作成功！'),
         });
       } else if (!hasSuccess && (errorMessageText || isShowErrorMessage)) {
         // 是否显示自定义信息提示
-        $message.error(message || errorMessageText || '操作失败！');
+        $message.error(message || errorMessageText || t('操作失败！'));
       } else if (!hasSuccess && options.errorMessageMode === 'modal') {
         // errorMessageMode=‘custom-modal’的时候会显示modal错误弹窗，而不是消息提示，用于一些比较重要的错误
         $dialog.info({
-          title: '提示',
+          title: t('提示'),
           content: message,
-          positiveText: '确定',
+          positiveText: t('确定'),
           onPositiveClick: () => {},
         });
       }
@@ -103,11 +104,11 @@ const transform: AxiosTransform = {
         const LoginPath = PageEnum.BASE_LOGIN;
         if (router.currentRoute.value?.name === LoginName) return;
         // 到登录页
-        errorMsg = '登录超时，请重新登录!';
+        errorMsg = t('登录超时，请重新登录!');
         $dialog.warning({
-          title: '提示',
-          content: '登录身份已失效，请重新登录!',
-          positiveText: '确定',
+          title: t('提示'),
+          content: t('登录身份已失效，请重新登录!'),
+          positiveText: t('确定'),
           //negativeText: '取消',
           closable: false,
           maskClosable: false,
@@ -200,14 +201,14 @@ const transform: AxiosTransform = {
     const err: string = error.toString();
     try {
       if (code === 'ECONNABORTED' && message.indexOf('timeout') !== -1) {
-        $message.error('接口请求超时，请刷新页面重试!');
+        $message.error(t('接口请求超时，请刷新页面重试!'));
         return;
       }
       if (err && err.includes('Network Error')) {
         $dialog.info({
-          title: '网络异常',
-          content: '请检查您的网络连接是否正常',
-          positiveText: '确定',
+          title: t('网络异常'),
+          content: t('请检查您的网络连接是否正常'),
+          positiveText: t('确定'),
           //negativeText: '取消',
           closable: false,
           maskClosable: false,

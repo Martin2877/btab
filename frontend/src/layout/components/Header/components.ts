@@ -12,6 +12,7 @@ import {
   LogoutOutlined,
   UserOutlined,
   CheckOutlined,
+  GlobalOutlined,
 } from '@vicons/antd';
 
 export default {
@@ -28,4 +29,5 @@ export default {
   LogoutOutlined,
   UserOutlined,
   CheckOutlined,
+  GlobalOutlined,
 };

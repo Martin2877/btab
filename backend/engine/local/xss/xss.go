@@ -3,11 +3,34 @@ package xss
 import (
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
+
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 
 	"github.com/Martin2877/blue-team-box/api/msg"
 	"github.com/corazawaf/libinjection-go"
 )
+
+// extraXSSPatterns 补充 libinjection 的盲区：javascript:/data: URI、内联事件处理器。
+// 这些形态在正常业务输入中极少出现，作为载荷文本检测时是强特征。
+var extraXSSPatterns = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)javascript\s*:`),
+	regexp.MustCompile(`(?i)data\s*:\s*text/html`),
+	regexp.MustCompile(`(?i)<\w+[^>]{0,200}\bon\w{2,20}\s*=`),
+}
+
+func isXSS(content string) bool {
+	if libinjection.IsXSS(content) {
+		return true
+	}
+	for _, re := range extraXSSPatterns {
+		if re.MatchString(content) {
+			return true
+		}
+	}
+	return false
+}
 
 type Result struct {
 	Found   bool     `json:"found"`
@@ -22,7 +45,7 @@ type XSS struct {
 func (xss *XSS) SubmitLines(contents []string) (*msg.JsonResponse, error) {
 	res := Result{}
 	for _, content := range contents {
-		result := libinjection.IsXSS(content)
+		result := isXSS(content)
 		if result {
 			res.Catch = append(res.Catch, content)
 		} else {
@@ -31,7 +54,7 @@ func (xss *XSS) SubmitLines(contents []string) (*msg.JsonResponse, error) {
 	}
 	if len(res.Catch) > 0 {
 		res.Found = true
-		res.Result = fmt.Sprintf("存在XSS，总数 %d 条, 检出 %d 条，未检出 %d 条", len(res.Catch)+len(res.NoCatch), len(res.Catch), len(res.NoCatch))
+		res.Result = fmt.Sprintf(i18n.T("存在XSS，总数 %d 条, 检出 %d 条，未检出 %d 条"), len(res.Catch)+len(res.NoCatch), len(res.Catch), len(res.NoCatch))
 		jres := msg.JsonResponse{
 			Code:    20000,
 			Message: "",
@@ -41,7 +64,7 @@ func (xss *XSS) SubmitLines(contents []string) (*msg.JsonResponse, error) {
 		return &jres, nil
 	} else {
 		res.Found = false
-		res.Result = "未发现XSS"
+		res.Result = i18n.T("未发现XSS")
 		jres := msg.JsonResponse{
 			Code:    40400,
 			Message: "",
@@ -88,7 +111,7 @@ func candidates(content string) []string {
 func (xss *XSS) SubmitOnce(content string) (*msg.JsonResponse, error) {
 	var hits []string
 	for _, c := range candidates(content) {
-		if libinjection.IsXSS(c) {
+		if isXSS(c) {
 			hits = append(hits, c)
 		}
 	}
@@ -96,16 +119,16 @@ func (xss *XSS) SubmitOnce(content string) (*msg.JsonResponse, error) {
 	if len(hits) > 0 {
 		jres := msg.JsonResponse{
 			Code:    20000,
-			Message: "发现XSS",
-			Result:  fmt.Sprintf("检测到 XSS，命中内容：【%s】", strings.Join(hits, " , ")),
+			Message: i18n.T("发现XSS"),
+			Result:  fmt.Sprintf(i18n.T("检测到 XSS，命中内容：【%s】"), strings.Join(hits, " , ")),
 			Type:    "success",
 		}
 		return &jres, nil
 	}
 	jres := msg.JsonResponse{
 		Code:    40400,
-		Message: "未检测到XSS",
-		Result:  "未发现 XSS",
+		Message: i18n.T("未检测到XSS"),
+		Result:  i18n.T("未发现 XSS"),
 		Type:    "success",
 	}
 	return &jres, nil

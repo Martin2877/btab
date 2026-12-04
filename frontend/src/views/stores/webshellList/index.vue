@@ -15,14 +15,14 @@
             <archive-icon />
           </n-icon>
         </div>
-        <n-text style="font-size: 12px"> 点击或者拖动文件到该区域来上传 </n-text>
-        <n-p depth="3" style="margin: 1px 0 0 0; font-size: 1px"> 大小限制 50m </n-p>
+        <n-text style="font-size: 12px"> {{ $t('点击或者拖动文件到该区域来上传') }} </n-text>
+        <n-p depth="3" style="margin: 1px 0 0 0; font-size: 1px"> {{ $t('大小限制 50m') }} </n-p>
       </n-upload-dragger>
     </n-upload>
 
     <n-card :bordered="false" class="proCard">
       <BasicTable
-        :columns="columns"
+        :columns="columns()"
         :request="loadDataTable"
         :row-key="(row) => row.id"
         ref="actionRef"
@@ -31,16 +31,16 @@
         :scroll-x="1090"
       >
         <template #toolbar>
-          <n-button type="primary" @click="reloadTable">刷新数据</n-button>
+          <n-button type="primary" @click="reloadTable">{{ $t('刷新数据') }}</n-button>
         </template>
       </BasicTable>
 
       <n-modal v-model:show="showModal" :show-icon="false" preset="dialog" title="">
         <template #action>
           <n-space>
-            <n-button @click="() => (showModal = false)">取消</n-button>
+            <n-button @click="() => (showModal = false)">{{ $t('取消') }}</n-button>
             <n-button type="info" :loading="formBtnLoading" @click="confirmForm"
-              >确定</n-button
+              >{{ $t('确定') }}</n-button
             >
           </n-space>
         </template>
@@ -51,7 +51,7 @@
       :show-icon="false"
       preset="card"
       :style="{ width: '960px' }"
-      :title="detailsParams.name || '详情'"
+      :title="detailsParams.name || $t('详情')"
     >
       <CodeView :content="detailsParams.content" :filename="detailsParams.name" />
     </n-modal>
@@ -59,8 +59,9 @@
 </template>
 
 <script lang="ts" setup>
-import { h, reactive, ref } from "vue";
+import { h, reactive, ref, computed } from "vue";
 import { useMessage, UploadCustomRequestOptions } from "naive-ui";
+import { t } from "@/locales";
 import { BasicTable, TableAction } from "@/components/Table";
 // import { BasicForm } from "@/components/Form/index";
 import {
@@ -106,9 +107,9 @@ const params = ref({
 
 const choseFile = ref<File>();
 
-const actionColumn = reactive({
+const actionColumn = computed(() => ({
   width: 220,
-  title: "操作",
+  title: t("操作"),
   key: "action",
   fixed: "right",
   render(record) {
@@ -116,7 +117,7 @@ const actionColumn = reactive({
       style: "button",
       actions: [
         {
-          label: "详情",
+          label: t("详情"),
           onClick: handleDetail.bind(null, record),
           ifShow: () => {
             return true;
@@ -124,7 +125,7 @@ const actionColumn = reactive({
           auth: ["basic_list"],
         },
         {
-          label: "删除",
+          label: t("删除"),
           // icon: "ic:outline-delete-outline",
           onClick: handleDelete.bind(null, record),
           // 根据业务控制是否显示 isShow 和 auth 是并且关系
@@ -136,11 +137,11 @@ const actionColumn = reactive({
         },
       ],
       select: (key) => {
-        message.info(`您点击了，${key} 按钮`);
+        message.info(t("您点击了，{key} 按钮", { key }));
       },
     });
   },
-});
+}));
 
 // const [register, {}] = useForm({
 //   gridProps: { cols: '1 s:1 m:2 l:3 xl:4 2xl:4' },
@@ -174,13 +175,13 @@ function confirmForm(e) {
   formBtnLoading.value = true;
   formRef.value.validate((errors) => {
     if (!errors) {
-      message.success("新建成功");
+      message.success(t("新建成功"));
       setTimeout(() => {
         showModal.value = false;
         reloadTable();
       });
     } else {
-      message.error("请填写完整信息");
+      message.error(t("请填写完整信息"));
     }
     formBtnLoading.value = false;
   });

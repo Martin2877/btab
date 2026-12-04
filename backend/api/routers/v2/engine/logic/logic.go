@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
+
 	"github.com/Martin2877/blue-team-box/api/msg"
 	"github.com/Martin2877/blue-team-box/api/routers/v2/risk"
 	"github.com/Martin2877/blue-team-box/engine/pcapjs"
@@ -57,7 +59,7 @@ func collect() []*scriptItem {
 	byID := map[string]*scriptItem{}
 	for _, s := range pcapjs.Default().List() {
 		byID[s.ID] = &scriptItem{
-			ID: s.ID, Name: s.Name, Desc: s.Desc, Type: s.Type,
+			ID: s.ID, Name: i18n.T(s.Name), Desc: i18n.T(s.Desc), Type: s.Type,
 			Phase: s.Phase, Author: s.Author, Builtin: builtinIDs[s.ID], Disabled: s.Disabled,
 		}
 	}
@@ -71,7 +73,7 @@ func collect() []*scriptItem {
 				if s, err := pcapjs.Compile(id+".js", string(raw), false); err != nil {
 					it.Error = err.Error()
 				} else {
-					it.Name, it.Desc, it.Type, it.Phase, it.Author = s.Name, s.Desc, s.Type, s.Phase, s.Author
+					it.Name, it.Desc, it.Type, it.Phase, it.Author = i18n.T(s.Name), i18n.T(s.Desc), s.Type, s.Phase, s.Author
 				}
 			}
 			byID[id] = it
@@ -89,7 +91,7 @@ func collect() []*scriptItem {
 
 func userFile(id string) (string, error) {
 	if !idRe.MatchString(id) {
-		return "", fmt.Errorf("脚本 ID 不合法（仅允许字母数字、_、-）")
+		return "", fmt.Errorf(i18n.T("脚本 ID 不合法（仅允许字母数字、_、-）"))
 	}
 	return filepath.Join(pcapjs.UserDir, id+".js"), nil
 }
@@ -103,6 +105,7 @@ func describe(content string) gin.H {
 		return res
 	}
 	res["ok"] = true
+	s.Name, s.Desc = i18n.T(s.Name), i18n.T(s.Desc)
 	res["meta"] = s
 	return res
 }
@@ -200,7 +203,7 @@ func List(c *gin.Context) {
 func Detail(c *gin.Context) {
 	id := c.Query("id")
 	if !idRe.MatchString(id) {
-		msg.ResultFailed(c, "脚本 ID 不合法")
+		msg.ResultFailed(c, i18n.T("脚本 ID 不合法"))
 		return
 	}
 	it := &scriptItem{ID: id, Name: id, Builtin: pcapjs.BuiltinIDs()[id]}
@@ -208,7 +211,7 @@ func Detail(c *gin.Context) {
 	if f, err := userFile(id); err == nil && file.Exists(f) {
 		raw, err := os.ReadFile(f)
 		if err != nil {
-			msg.ResultFailed(c, "读取失败: "+err.Error())
+			msg.ResultFailed(c, i18n.T("读取失败: ")+err.Error())
 			return
 		}
 		content = string(raw)
@@ -216,9 +219,9 @@ func Detail(c *gin.Context) {
 		it.Overridden = it.Builtin
 	} else if s := pcapjs.Default().Get(id); s != nil {
 		content = s.Source()
-		it.Name, it.Desc, it.Type, it.Phase, it.Author = s.Name, s.Desc, s.Type, s.Phase, s.Author
+		it.Name, it.Desc, it.Type, it.Phase, it.Author = i18n.T(s.Name), i18n.T(s.Desc), s.Type, s.Phase, s.Author
 	} else {
-		msg.ResultFailed(c, "脚本不存在")
+		msg.ResultFailed(c, i18n.T("脚本不存在"))
 		return
 	}
 	msg.ResultSuccess(c, gin.H{"meta": it, "content": content})
@@ -235,11 +238,11 @@ type saveReq struct {
 func Save(c *gin.Context) {
 	var req saveReq
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Content) == "" {
-		msg.ResultFailed(c, "参数不合法：缺少 content")
+		msg.ResultFailed(c, i18n.T("参数不合法：缺少 content"))
 		return
 	}
 	if len(req.Content) > maxScriptSize {
-		msg.ResultFailed(c, "脚本过大")
+		msg.ResultFailed(c, i18n.T("脚本过大"))
 		return
 	}
 	f, err := userFile(req.ID)
@@ -252,7 +255,7 @@ func Save(c *gin.Context) {
 		return
 	}
 	if err := os.WriteFile(f, []byte(req.Content), 0o644); err != nil {
-		msg.ResultFailed(c, "保存失败: "+err.Error())
+		msg.ResultFailed(c, i18n.T("保存失败: ")+err.Error())
 		return
 	}
 	reload()
@@ -263,7 +266,7 @@ func Save(c *gin.Context) {
 func Validate(c *gin.Context) {
 	var req saveReq
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Content) == "" {
-		msg.ResultFailed(c, "参数不合法：缺少 content")
+		msg.ResultFailed(c, i18n.T("参数不合法：缺少 content"))
 		return
 	}
 	msg.ResultSuccess(c, describe(req.Content))
@@ -278,23 +281,23 @@ func Enable(c *gin.Context) {
 		Enable *bool  `json:"enable"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.Enable == nil || req.ID == "" {
-		msg.ResultFailed(c, "参数不合法：需要 id 与 enable")
+		msg.ResultFailed(c, i18n.T("参数不合法：需要 id 与 enable"))
 		return
 	}
 	if !idRe.MatchString(req.ID) {
-		msg.ResultFailed(c, "脚本 ID 不合法")
+		msg.ResultFailed(c, i18n.T("脚本 ID 不合法"))
 		return
 	}
 	if err := pcapjs.Default().SetDisabled(req.ID, !*req.Enable); err != nil {
-		msg.ResultFailed(c, "设置失败: "+err.Error())
+		msg.ResultFailed(c, i18n.T("设置失败: ")+err.Error())
 		return
 	}
 	risk.SyncStrategies()
 	if *req.Enable {
-		msg.ResultSuccess(c, "已启用")
+		msg.ResultSuccess(c, i18n.T("已启用"))
 		return
 	}
-	msg.ResultSuccess(c, "已停用")
+	msg.ResultSuccess(c, i18n.T("已停用"))
 }
 
 // Delete GET /api/engine/logic/scripts/del?id= 删除自定义脚本；覆盖内置的脚本删除后恢复内置版本
@@ -307,38 +310,38 @@ func Delete(c *gin.Context) {
 	}
 	if !file.Exists(f) {
 		if pcapjs.BuiltinIDs()[id] {
-			msg.ResultFailed(c, "内置脚本不可删除（可在编辑后保存为同名自定义版本覆盖它）")
+			msg.ResultFailed(c, i18n.T("内置脚本不可删除（可在编辑后保存为同名自定义版本覆盖它）"))
 		} else {
-			msg.ResultFailed(c, "脚本不存在")
+			msg.ResultFailed(c, i18n.T("脚本不存在"))
 		}
 		return
 	}
 	if err := os.Remove(f); err != nil {
-		msg.ResultFailed(c, "删除失败: "+err.Error())
+		msg.ResultFailed(c, i18n.T("删除失败: ")+err.Error())
 		return
 	}
 	reload()
 	if pcapjs.BuiltinIDs()[id] {
-		msg.ResultSuccess(c, "已删除自定义版本，恢复为内置脚本")
+		msg.ResultSuccess(c, i18n.T("已删除自定义版本，恢复为内置脚本"))
 		return
 	}
-	msg.ResultSuccess(c, "删除成功")
+	msg.ResultSuccess(c, i18n.T("删除成功"))
 }
 
 // Upload POST /api/engine/logic/scripts/upload 上传 .js 脚本文件到用户脚本目录
 func Upload(c *gin.Context) {
 	header, err := c.FormFile("file")
 	if err != nil {
-		msg.ResultFailed(c, "缺少上传文件: "+err.Error())
+		msg.ResultFailed(c, i18n.T("缺少上传文件: ")+err.Error())
 		return
 	}
 	name := file.SafeFileName(header.Filename)
 	if name == "" || !strings.HasSuffix(strings.ToLower(name), ".js") {
-		msg.ResultFailed(c, "仅支持 .js 脚本文件")
+		msg.ResultFailed(c, i18n.T("仅支持 .js 脚本文件"))
 		return
 	}
 	if header.Size > maxScriptSize {
-		msg.ResultFailed(c, "文件过大")
+		msg.ResultFailed(c, i18n.T("文件过大"))
 		return
 	}
 	id := strings.TrimSuffix(name, filepath.Ext(name))
@@ -352,7 +355,7 @@ func Upload(c *gin.Context) {
 		return
 	}
 	if err := c.SaveUploadedFile(header, f); err != nil {
-		msg.ResultFailed(c, "保存失败: "+err.Error())
+		msg.ResultFailed(c, i18n.T("保存失败: ")+err.Error())
 		return
 	}
 	raw, _ := os.ReadFile(f)
@@ -370,12 +373,12 @@ func Debug(c *gin.Context) {
 	if strings.HasPrefix(c.ContentType(), "multipart/form-data") {
 		header, err := c.FormFile("file")
 		if err != nil {
-			msg.ResultFailed(c, "缺少上传文件: "+err.Error())
+			msg.ResultFailed(c, i18n.T("缺少上传文件: ")+err.Error())
 			return
 		}
 		name := file.SafeFileName(header.Filename)
 		if name == "" {
-			msg.ResultFailed(c, "非法文件名")
+			msg.ResultFailed(c, i18n.T("非法文件名"))
 			return
 		}
 		tmp := filepath.Join(os.TempDir(), fmt.Sprintf("btab_%d_%s", time.Now().UnixNano(), name))
@@ -394,7 +397,7 @@ func Debug(c *gin.Context) {
 			File    string `json:"file"`
 		}
 		if err := c.ShouldBindJSON(&req); err != nil {
-			msg.ResultFailed(c, "参数不合法: "+err.Error())
+			msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 			return
 		}
 		id, content = req.ID, req.Content
@@ -402,25 +405,25 @@ func Debug(c *gin.Context) {
 		case req.Pcap > 0:
 			pi := db.GetPcap(req.Pcap)
 			if pi.Id <= 0 {
-				msg.ResultFailed(c, "流量包不存在")
+				msg.ResultFailed(c, i18n.T("流量包不存在"))
 				return
 			}
 			filePath = filepath.Join(pluginpcap.Dir(), filepath.Base(pi.Name))
 			if !file.Exists(filePath) {
-				msg.ResultFailed(c, "流量包文件不在服务端 stores/pcap 目录")
+				msg.ResultFailed(c, i18n.T("流量包文件不在服务端 stores/pcap 目录"))
 				return
 			}
 		case req.File != "":
 			abs, err := filepath.Abs(req.File)
 			if err != nil || !file.Exists(abs) {
-				msg.ResultFailed(c, "文件不存在: "+req.File)
+				msg.ResultFailed(c, i18n.T("文件不存在: ")+req.File)
 				return
 			}
 			filePath = abs
 		}
 	}
 	if filePath == "" {
-		msg.ResultFailed(c, "缺少流量包：上传文件、选择流量包或提供 file 路径")
+		msg.ResultFailed(c, i18n.T("缺少流量包：上传文件、选择流量包或提供 file 路径"))
 		return
 	}
 	src := &pcapjs.TsharkSource{File: filePath}

@@ -2,6 +2,7 @@
 package urlruleapi
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"fmt"
 	"regexp"
 	"strings"
@@ -65,7 +66,7 @@ func Detail(c *gin.Context) {
 	id := com.StrTo(c.Query("id")).MustInt()
 	r := db.GetUrlRule(id)
 	if r.Id <= 0 {
-		msg.ResultFailed(c, "规则不存在")
+		msg.ResultFailed(c, i18n.T("规则不存在"))
 		return
 	}
 	msg.ResultSuccess(c, r)
@@ -73,19 +74,19 @@ func Detail(c *gin.Context) {
 
 func checkRule(r *db.UrlRule) error {
 	if strings.TrimSpace(r.Regex) == "" {
-		return fmt.Errorf("正则不能为空")
+		return fmt.Errorf(i18n.T("正则不能为空"))
 	}
 	if _, err := regexp.Compile(r.Regex); err != nil {
-		return fmt.Errorf("正则编译失败: %v", err)
+		return fmt.Errorf(i18n.Tf("正则编译失败: %v", err))
 	}
 	if !urlPlaces[r.Place] {
-		return fmt.Errorf("place 必须是 url / useragent / referer")
+		return fmt.Errorf(i18n.T("place 必须是 url / useragent / referer"))
 	}
 	if r.Level == "" {
 		r.Level = "info"
 	}
 	if !urlLevels[r.Level] {
-		return fmt.Errorf("level 必须是 info/low/medium/high/critical")
+		return fmt.Errorf(i18n.T("level 必须是 info/low/medium/high/critical"))
 	}
 	if r.Name == "" {
 		if r.ActionDesc != "" {
@@ -113,7 +114,7 @@ type saveReq struct {
 func Save(c *gin.Context) {
 	var req saveReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		msg.ResultFailed(c, "参数不合法: "+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	r := db.UrlRule{
@@ -127,7 +128,7 @@ func Save(c *gin.Context) {
 	if req.Id > 0 {
 		old := db.GetUrlRule(req.Id)
 		if old.Id <= 0 {
-			msg.ResultFailed(c, "规则不存在")
+			msg.ResultFailed(c, i18n.T("规则不存在"))
 			return
 		}
 		r.RuleId, r.Builtin, r.Source = old.RuleId, old.Builtin, old.Source
@@ -150,12 +151,12 @@ func Validate(c *gin.Context) {
 		Value string `json:"value"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Regex) == "" {
-		msg.ResultFailed(c, "参数不合法：缺少 regex")
+		msg.ResultFailed(c, i18n.T("参数不合法：缺少 regex"))
 		return
 	}
 	re, err := regexp.Compile(req.Regex)
 	if err != nil {
-		msg.ResultSuccess(c, gin.H{"ok": false, "error": "正则编译失败: " + err.Error()})
+		msg.ResultSuccess(c, gin.H{"ok": false, "error": i18n.T("正则编译失败: ") + err.Error()})
 		return
 	}
 	res := gin.H{"ok": true}
@@ -173,20 +174,20 @@ func Enable(c *gin.Context) {
 		Enable *bool `json:"enable"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.Enable == nil || req.Id <= 0 {
-		msg.ResultFailed(c, "参数不合法：需要 id 与 enable")
+		msg.ResultFailed(c, i18n.T("参数不合法：需要 id 与 enable"))
 		return
 	}
 	r := db.GetUrlRule(req.Id)
 	if r.Id <= 0 {
-		msg.ResultFailed(c, "规则不存在")
+		msg.ResultFailed(c, i18n.T("规则不存在"))
 		return
 	}
 	db.EditUrlRule(req.Id, db.UrlRule{Enabled: *req.Enable})
 	if *req.Enable {
-		msg.ResultSuccess(c, "已启用")
+		msg.ResultSuccess(c, i18n.T("已启用"))
 		return
 	}
-	msg.ResultSuccess(c, "已停用")
+	msg.ResultSuccess(c, i18n.T("已停用"))
 }
 
 // Delete GET /api/engine/urlrule/rules/del?id=
@@ -194,11 +195,11 @@ func Delete(c *gin.Context) {
 	id := com.StrTo(c.Query("id")).MustInt()
 	r := db.GetUrlRule(id)
 	if r.Id <= 0 {
-		msg.ResultFailed(c, "规则不存在")
+		msg.ResultFailed(c, i18n.T("规则不存在"))
 		return
 	}
 	db.DeleteUrlRule(id)
-	msg.ResultSuccess(c, "删除成功")
+	msg.ResultSuccess(c, i18n.T("删除成功"))
 }
 
 // Batch POST /api/engine/urlrule/rules/batch {ids:[], action:"enable|disable|delete"}
@@ -208,7 +209,7 @@ func Batch(c *gin.Context) {
 		Action string `json:"action"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || len(req.Ids) == 0 {
-		msg.ResultFailed(c, "参数不合法：需要 ids")
+		msg.ResultFailed(c, i18n.T("参数不合法：需要 ids"))
 		return
 	}
 	done := 0
@@ -224,7 +225,7 @@ func Batch(c *gin.Context) {
 			db.DeleteUrlRule(id)
 			done++
 		default:
-			msg.ResultFailed(c, "action 必须是 enable/disable/delete")
+			msg.ResultFailed(c, i18n.T("action 必须是 enable/disable/delete"))
 			return
 		}
 	}
@@ -255,7 +256,7 @@ type importYaml struct {
 func Upload(c *gin.Context) {
 	header, err := c.FormFile("file")
 	if err != nil {
-		msg.ResultFailed(c, "缺少上传文件: "+err.Error())
+		msg.ResultFailed(c, i18n.T("缺少上传文件: ")+err.Error())
 		return
 	}
 	f, err := header.Open()
@@ -266,7 +267,7 @@ func Upload(c *gin.Context) {
 	defer f.Close()
 	var y importYaml
 	if err := yaml.NewDecoder(f).Decode(&y); err != nil {
-		msg.ResultFailed(c, "YAML 解析失败: "+err.Error())
+		msg.ResultFailed(c, i18n.T("YAML 解析失败: ")+err.Error())
 		return
 	}
 	imported, skipped, invalid := 0, 0, 0
@@ -317,7 +318,7 @@ func Debug(c *gin.Context) {
 		Place string `json:"place"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Value) == "" {
-		msg.ResultFailed(c, "参数不合法：缺少 value")
+		msg.ResultFailed(c, i18n.T("参数不合法：缺少 value"))
 		return
 	}
 	rules := db.GetEnabledUrlRules()

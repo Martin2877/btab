@@ -1,19 +1,19 @@
 <template>
   <n-card :bordered="false" class="proCard">
     <n-tabs v-model:value="tab" type="line" animated>
-      <n-tab-pane name="overview" tab="概览">
+      <n-tab-pane name="overview" :tab="$t('概览')">
         <Overview :active="tab === 'overview'" @goto="onGoto" />
       </n-tab-pane>
-      <n-tab-pane name="templates" tab="规则模板" display-directive="show:lazy">
+      <n-tab-pane name="templates" :tab="$t('规则模板')" display-directive="show:lazy">
         <Templates ref="tplRef" @debug="onDebug" />
       </n-tab-pane>
-      <n-tab-pane name="resources" tab="字典资源" display-directive="show:lazy">
+      <n-tab-pane name="resources" :tab="$t('字典资源')" display-directive="show:lazy">
         <Resources />
       </n-tab-pane>
-      <n-tab-pane name="settings" tab="引擎配置" display-directive="show:lazy">
+      <n-tab-pane name="settings" :tab="$t('引擎配置')" display-directive="show:lazy">
         <Settings />
       </n-tab-pane>
-      <n-tab-pane name="debug" tab="规则调试" display-directive="show:lazy">
+      <n-tab-pane name="debug" :tab="$t('规则调试')" display-directive="show:lazy">
         <Debug :template-id="debugId" />
       </n-tab-pane>
     </n-tabs>

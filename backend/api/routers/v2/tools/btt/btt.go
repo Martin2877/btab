@@ -1,6 +1,7 @@
 package btt
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"github.com/Martin2877/blue-team-box/api/msg"
 	"github.com/Martin2877/blue-team-box/engine/local/btt"
 	"github.com/gin-gonic/gin"
@@ -16,11 +17,11 @@ type BehinderReq struct {
 func BehinderDecrypt(c *gin.Context) {
 	paJson := BehinderReq{}
 	if err := c.ShouldBindJSON(&paJson); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if paJson.Data == "" {
-		msg.ResultFailed(c, "无内容")
+		msg.ResultFailed(c, i18n.T("无内容"))
 		return
 	}
 	res, err := btt.BehinderDecrypt(paJson.Data, paJson.Pass, paJson.Direction)
@@ -28,7 +29,7 @@ func BehinderDecrypt(c *gin.Context) {
 		msg.ResultSuccess(c, msg.JsonResponse{Code: 40400, Message: err.Error(), Type: "failed"})
 		return
 	}
-	msg.ResultSuccess(c, msg.JsonResponse{Code: 20000, Message: "解密成功", Result: res, Type: "success"})
+	msg.ResultSuccess(c, msg.JsonResponse{Code: 20000, Message: i18n.T("解密成功"), Result: res, Type: "success"})
 }
 
 // GodzillaReq 哥斯拉解密请求
@@ -42,11 +43,11 @@ type GodzillaReq struct {
 func GodzillaDecrypt(c *gin.Context) {
 	paJson := GodzillaReq{}
 	if err := c.ShouldBindJSON(&paJson); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if paJson.Data == "" {
-		msg.ResultFailed(c, "无内容")
+		msg.ResultFailed(c, i18n.T("无内容"))
 		return
 	}
 	res, err := btt.GodzillaDecrypt(paJson.Data, paJson.Pass, paJson.Key, paJson.Enc)
@@ -54,7 +55,7 @@ func GodzillaDecrypt(c *gin.Context) {
 		msg.ResultSuccess(c, msg.JsonResponse{Code: 40400, Message: err.Error(), Type: "failed"})
 		return
 	}
-	msg.ResultSuccess(c, msg.JsonResponse{Code: 20000, Message: "解密成功", Result: res, Type: "success"})
+	msg.ResultSuccess(c, msg.JsonResponse{Code: 20000, Message: i18n.T("解密成功"), Result: res, Type: "success"})
 }
 
 // ShiroReq Shiro 检测请求
@@ -67,11 +68,11 @@ type ShiroReq struct {
 func ShiroCheck(c *gin.Context) {
 	paJson := ShiroReq{}
 	if err := c.ShouldBindJSON(&paJson); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if paJson.RememberMe == "" {
-		msg.ResultFailed(c, "无 cookie 内容")
+		msg.ResultFailed(c, i18n.T("无 cookie 内容"))
 		return
 	}
 	res, err := btt.ShiroCheck(paJson.RememberMe, paJson.Key, paJson.Mode)
@@ -96,7 +97,7 @@ type Log4j2ParseReq struct {
 func Log4j2Parse(c *gin.Context) {
 	paJson := Log4j2ParseReq{}
 	if err := c.ShouldBindJSON(&paJson); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	lookups, danger := btt.ParseLog4j2(paJson.Payload)
@@ -130,7 +131,7 @@ type Log4j2GenReq struct {
 func Log4j2Generate(c *gin.Context) {
 	paJson := Log4j2GenReq{}
 	if err := c.ShouldBindJSON(&paJson); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	payloads := btt.GenerateLog4j2(paJson.Target)

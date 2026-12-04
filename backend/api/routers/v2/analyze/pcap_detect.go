@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -33,12 +34,12 @@ func PcapDetect(c *gin.Context) {
 	if strings.HasPrefix(c.ContentType(), "multipart/form-data") {
 		header, err := c.FormFile("file")
 		if err != nil {
-			msg.ResultFailed(c, "缺少上传文件: "+err.Error())
+			msg.ResultFailed(c, i18n.T("缺少上传文件: ")+err.Error())
 			return
 		}
 		name := file.SafeFileName(header.Filename)
 		if name == "" {
-			msg.ResultFailed(c, "非法文件名")
+			msg.ResultFailed(c, i18n.T("非法文件名"))
 			return
 		}
 		tmp := filepath.Join(os.TempDir(), fmt.Sprintf("btab_%d_%s", time.Now().UnixNano(), name))
@@ -55,12 +56,12 @@ func PcapDetect(c *gin.Context) {
 		}
 	} else {
 		if err := c.ShouldBindJSON(&req); err != nil {
-			msg.ResultFailed(c, "参数不合法:"+err.Error())
+			msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 			return
 		}
 		abs, err := filepath.Abs(req.File)
 		if err != nil || req.File == "" || !file.Exists(abs) {
-			msg.ResultFailed(c, "文件不存在: "+req.File)
+			msg.ResultFailed(c, i18n.T("文件不存在: ")+req.File)
 			return
 		}
 		req.File = abs

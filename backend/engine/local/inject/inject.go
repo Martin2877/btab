@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/Martin2877/blue-team-box/engine/local/sqli"
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"github.com/corazawaf/libinjection-go"
 )
 
@@ -205,7 +206,7 @@ func Scan(uri, body string, headers map[string]string) []Hit {
 			hits = append(hits, Hit{Point: p, Engine: "sqli", Detail: detail})
 		}
 		if libinjection.IsXSS(p.Value) {
-			hits = append(hits, Hit{Point: p, Engine: "xss", Detail: "libinjection XSS 指纹"})
+			hits = append(hits, Hit{Point: p, Engine: "xss", Detail: i18n.T("libinjection XSS 指纹")})
 		}
 	}
 	return hits

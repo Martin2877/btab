@@ -8,11 +8,13 @@ import (
 	"path"
 	"path/filepath"
 
+	"github.com/Martin2877/blue-team-box/api/routers/v2/analyze"
 	"github.com/Martin2877/blue-team-box/engine"
 	"github.com/Martin2877/blue-team-box/engine/options"
 	"github.com/Martin2877/blue-team-box/engine/vuln"
 	"github.com/Martin2877/blue-team-box/engine/workflow"
 	"github.com/Martin2877/blue-team-box/pkg/file"
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"github.com/Martin2877/blue-team-box/pkg/proto"
 
 	"github.com/Martin2877/blue-team-box/api/routers"
@@ -26,9 +28,10 @@ import (
 )
 
 func init() {
-	fmt.Printf("%s\n", conf.Banner)
-	fmt.Printf("\t\tv" + conf.Version + "\n\n")
-	fmt.Printf("\t\t" + conf.Website + "\n\n")
+	// banner 输出到 stderr，避免污染 CLI 的 stdout 结果（--json 管道等场景）
+	fmt.Fprintf(os.Stderr, "%s\n", conf.Banner)
+	fmt.Fprintf(os.Stderr, "\t\tv"+conf.Version+"\n\n")
+	fmt.Fprintf(os.Stderr, "\t\t"+conf.Website+"\n\n")
 }
 
 func InitAll() {
@@ -71,70 +74,88 @@ func HotConf() {
 
 func RunApp() {
 	var err error
+	// 语言须在构建命令（含帮助文本）之前确定：--lang > BTAB_LANG > config.yaml language > LANG > en
+	i18n.Set(i18n.Resolve(os.Args))
 	app := cli.NewApp()
 	app.Name = conf.ServiceName
 	app.Usage = conf.Website
 	app.Version = conf.Version
+	app.Flags = []cli.Flag{
+		&cli.StringFlag{
+			Name:  "lang",
+			Usage: i18n.T("界面语言：en | zh（亦可用 BTAB_LANG 环境变量或 config.yaml 的 language）"),
+		},
+	}
 
 	app.Commands = []*cli.Command{
 		{
 			Name:   "server",
-			Usage:  "run with server",
+			Usage:  i18n.T("run with server"),
 			Action: RunServer,
 			Flags: []cli.Flag{
 				&cli.StringFlag{
 					Name:    "port",
 					Aliases: []string{"p"},
 					Value:   conf.DefaultPort,
-					Usage:   "web server `PORT`",
+					Usage:   i18n.T("web server `PORT`"),
 				},
 				&cli.BoolFlag{
 					Name:  "grpc",
 					Value: false,
-					Usage: "run with only grpc",
+					Usage: i18n.T("run with only grpc"),
 				},
 				&cli.StringFlag{
 					Name:  "grpc-port",
-					Usage: "specify the grpc port",
+					Usage: i18n.T("specify the grpc port"),
 				},
 			},
 		},
 		{
 			Name:   "engine",
-			Usage:  "execute the engine of detection or tools",
+			Usage:  i18n.T("execute the engine of detection or tools"),
 			Action: RunEngine,
 			Flags: []cli.Flag{
 				&cli.BoolFlag{
 					Name:    "list",
 					Aliases: []string{"l"},
 					Value:   false,
-					Usage:   "list the engine names",
+					Usage:   i18n.T("list the engine names"),
 				},
 				&cli.StringFlag{
 					Name:    "engine",
 					Aliases: []string{"e"},
-					Usage:   "specify engine name",
+					Usage:   i18n.T("specify engine name"),
+				},
+				&cli.StringFlag{
+					Name:    "query",
+					Aliases: []string{"q"},
+					Usage:   i18n.T("run a DSL query string directly, e.g. \"| jq |: filter .x |: content {...}\""),
+				},
+				&cli.StringFlag{
+					Name:    "query-file",
+					Aliases: []string{"qf"},
+					Usage:   i18n.T("run DSL queries from a file"),
 				},
 				&cli.StringFlag{
 					Name:    "file",
 					Aliases: []string{"f"},
-					Usage:   "specify file for engine",
+					Usage:   i18n.T("specify file for engine"),
 				},
 				&cli.StringFlag{
 					Name:    "dir",
 					Aliases: []string{"d"},
-					Usage:   "specify directory",
+					Usage:   i18n.T("specify directory"),
 				},
 				&cli.StringFlag{
 					Name:    "content",
 					Aliases: []string{"c"},
-					Usage:   "specify the content",
+					Usage:   i18n.T("specify the content"),
 				},
 			},
 		},
 		{
 			Name:    "workflow",
-			Usage:   "run work flow",
+			Usage:   i18n.T("run work flow"),
 			Aliases: []string{"wf"},
 			Action:  RunWorkflow,
 			Flags: []cli.Flag{
@@ -142,41 +163,51 @@ func RunApp() {
 					Name:    "list",
 					Aliases: []string{"l"},
 					Value:   false,
-					Usage:   "list the template names",
+					Usage:   i18n.T("list the template names"),
 				},
 				&cli.StringFlag{
 					Name:    "template",
 					Aliases: []string{"t"},
-					Usage:   "specify template",
+					Usage:   i18n.T("specify template"),
 				},
 				&cli.StringFlag{
 					Name:    "template-file",
 					Aliases: []string{"tf"},
-					Usage:   "specify template file",
+					Usage:   i18n.T("specify template file"),
 				},
 				&cli.StringFlag{
 					Name:    "file",
 					Aliases: []string{"f"},
-					Usage:   "specify file for workflow",
+					Usage:   i18n.T("specify file for workflow"),
 				},
 				&cli.StringFlag{
 					Name:    "content",
 					Aliases: []string{"c"},
-					Usage:   "specify the content",
+					Usage:   i18n.T("specify the content"),
 				},
 				&cli.StringFlag{
 					Name:    "dir",
 					Aliases: []string{"d"},
-					Usage:   "specify directory",
+					Usage:   i18n.T("specify directory"),
 				},
 			},
 		},
+		analyzeCmd(),
+		detectCmd(),
+		pcapCmd(),
+		decodeCmd(),
+		taskCmd(),
+		tuiCmd(),
+		benchCmd(),
+		specCmd(),
 	}
 	util.SetupCloseHandler()
 	err = app.Run(os.Args)
 	if err != nil {
-		log.Fatalf("cli.RunApp err: %v\n", err)
-		return
+		// cli.Exit/ExitCoder 已在 app.Run 内处理（打印消息+os.Exit），
+		// 到达这里的只有普通错误与 flag 解析错误（v2 已打印 usage）
+		fmt.Fprintf(os.Stderr, "错误: %v\n", err)
+		os.Exit(1)
 	}
 }
 
@@ -188,12 +219,15 @@ func RunServer(c *cli.Context) error {
 	grpcPort := c.String("grpc-port")
 	if isGrpc {
 		log.Println("run only with grpc")
-		proto.RunGRPCServer(grpcPort)
-		return nil
+		return proto.RunGRPCServer(grpcPort)
 	}
 
-	// 运行 grpc
-	go proto.RunGRPCServer(grpcPort)
+	// 运行 grpc（绑定失败仅告警，不中断 web 服务）
+	go func() {
+		if err := proto.RunGRPCServer(grpcPort); err != nil {
+			log.Printf("gRPC disabled: %v", err)
+		}
+	}()
 
 	// 运行 web
 	port := c.String("port")
@@ -202,14 +236,31 @@ func RunServer(c *cli.Context) error {
 }
 
 func RunEngine(c *cli.Context) (err error) {
-	InitAll()
+	initCLI()
 	HotConf()
 
 	var engines = engine.NewEngines()
 
 	isList := c.Bool("list")
+	// -q/--query/-qf：直接执行 DSL 查询（与 POST /api/analyze/engine 同管线）
+	query := c.String("query")
+	if qf := c.String("query-file"); qf != "" && query == "" {
+		raw, err := os.ReadFile(qf)
+		if err != nil {
+			return err
+		}
+		query = string(raw)
+	}
+	if query != "" {
+		result, err := analyze.EngineRun(query)
+		if err != nil {
+			return err
+		}
+		fmt.Println(result)
+		return nil
+	}
 	if isList {
-		fmt.Println("engines :")
+		fmt.Println(i18n.T("engines :"))
 		for i, n := range engines.GetEngines() {
 			fmt.Printf("%d - %s\n", i+1, n)
 		}
@@ -218,7 +269,7 @@ func RunEngine(c *cli.Context) (err error) {
 
 	eg := c.String("engine")
 	if eg == "" {
-		return errors.New("engine not specified, use -e to specify or -l to list")
+		return errors.New(i18n.T("engine not specified, use -e to specify or -l to list"))
 	}
 
 	// 清除原有的 steps
@@ -228,11 +279,11 @@ func RunEngine(c *cli.Context) (err error) {
 	switch eg {
 	case "pcap":
 		if !file.Exists(filePath) {
-			return fmt.Errorf("file %s not found", filePath)
+			return fmt.Errorf(i18n.T("file %s not found"), filePath)
 		}
 	case "sqli":
 	default:
-		return fmt.Errorf("engine not found : %s", eg)
+		return fmt.Errorf(i18n.T("engine not found : %s"), eg)
 	}
 
 	if eg == "pcap" {
@@ -259,11 +310,11 @@ func RunEngine(c *cli.Context) (err error) {
 }
 
 func RunWorkflow(c *cli.Context) (err error) {
-	InitAll()
+	initCLI()
 	HotConf()
 	isList := c.Bool("list")
 	if isList {
-		fmt.Println("workflow list :")
+		fmt.Println(i18n.T("workflow list :"))
 		wf := workflow.Workflow{}
 		for i, n := range wf.GetTemplates() {
 			fmt.Printf("%d - %s\n", i+1, n)

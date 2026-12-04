@@ -1,6 +1,7 @@
 package SerializationDumper
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"errors"
 
 	"github.com/Martin2877/blue-team-box/pkg/db"
@@ -26,7 +27,7 @@ func (plugin *SerializationDumper) Set(key string, value interface{}) {
 
 func (plugin *SerializationDumper) Check() error {
 	if plugin.Content == "" {
-		return errors.New("参数检查不通过, content 为空")
+		return errors.New(i18n.T("参数检查不通过, content 为空"))
 	}
 	return nil
 }

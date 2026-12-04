@@ -26,6 +26,10 @@ var rules = []rule{
 	{"php.create_func", "php", re(`(?i)create_function\s*\(`), 4},
 	{"php.preg_e", "php", re(`(?i)preg_replace\s*\(\s*['"].*/e['"]`), 4},
 	{"php.callreq", "php", re(`(?i)(?:call_user_func(?:_array)?|array_map|array_filter|usort|register_shutdown_function|register_tick_function)\s*\([^)]*\$_(?:GET|POST|REQUEST|COOKIE)`), 5},
+	// 变量函数调用：$x=$_POST['a'];$x($y) —— 把超全局存入变量再当函数名调用
+	{"php.varfunc", "php", re(`\$\w+\s*=\s*\$_(?:GET|POST|REQUEST|COOKIE)\b[^?]{0,160}?;\s*\$\w+\s*\(\s*\$\w+`), 6},
+	// 危险函数带字面量参数（shell_exec('whoami') 等），无超全局但脚本内执行命令
+	{"php.sink.lit", "php", re(`(?i)\b(?:system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)\s*\(\s*['"]`), 3},
 	{"php.include.req", "php", re(`(?i)\b(?:include|require)(?:_once)?\s*\(?\s*\$_(?:GET|POST|REQUEST|COOKIE)`), 5},
 	{"php.filewrite.req", "php", re(`(?i)(?:file_put_contents|fwrite|fputs)\s*\([^)]*\$_(?:GET|POST|REQUEST)`), 4},
 
@@ -75,7 +79,7 @@ func detectLang(content []byte) string {
 	case strings.Contains(s, "<?php") || strings.Contains(s, "<?=") || regexp.MustCompile(`\$_(?:GET|POST|REQUEST|COOKIE)\b`).MatchString(s):
 		return "php"
 	case strings.Contains(s, "<%@") || strings.Contains(s, "pageContext") || strings.Contains(s, "jsp:root"):
-		if regexp.MustCompile(`(?i)Language\s*=\s*["']?C#|Language\s*=\s*["']?VB|runat\s*=\s*"?server`).MatchString(s) {
+		if regexp.MustCompile(`(?i)Language\s*=\s*["']?(?:C#|VB|JScript|JSCRIPT)|runat\s*=\s*"?server`).MatchString(s) {
 			return "aspx"
 		}
 		return "jsp"

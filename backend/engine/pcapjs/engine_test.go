@@ -66,7 +66,10 @@ func TestTelnet(t *testing.T) {
 		mk("9", "9.9.9.9", "1.1.1.1", "Login incorrect"),
 	}
 	res, _ := Default().Run(fakeSource{"telnet.data": rows}, []string{"telnet_weak_password"})
-	if !res[0].Hit || !strings.Contains(res[0].Events[0].Desc, "ro/ab") || !strings.Contains(res[0].Events[0].Name, "失败") {
+	// 事件名随界面语言翻译（Telnet登录失败 / Telnet login failed），断言做语言无关判断
+	evName := res[0].Events[0].Name
+	failOK := strings.Contains(evName, "失败") || strings.Contains(strings.ToLower(evName), "fail")
+	if !res[0].Hit || !strings.Contains(res[0].Events[0].Desc, "ro/ab") || !failOK {
 		t.Fatalf("%+v", res)
 	}
 }

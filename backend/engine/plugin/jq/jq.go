@@ -1,6 +1,7 @@
 package jq
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -33,7 +34,7 @@ func (plugin *JQ) Set(key string, value interface{}) {
 
 func (plugin *JQ) Check() error {
 	if plugin.Content == "" {
-		return errors.New("参数检查不通过, content 为空")
+		return errors.New(i18n.T("参数检查不通过, content 为空"))
 	}
 	return nil
 }
@@ -49,18 +50,18 @@ func (plugin *JQ) Exec() error {
 
 	// 解析 json 内容
 	if !gjson.Valid(plugin.Content) {
-		return fail(errors.New("非法json:" + plugin.Content))
+		return fail(errors.New(i18n.T("非法json:") + plugin.Content))
 	}
 	input := gjson.Parse(plugin.Content).Value()
 
 	// 解析过滤语句
 	query, err := gojq.Parse(plugin.Filter)
 	if err != nil {
-		return fail(fmt.Errorf("jq 语法错误: %v", err))
+		return fail(fmt.Errorf(i18n.Tf("jq 语法错误: %v", err)))
 	}
 	code, err := gojq.Compile(query)
 	if err != nil {
-		return fail(fmt.Errorf("jq 编译错误: %v", err))
+		return fail(fmt.Errorf(i18n.Tf("jq 编译错误: %v", err)))
 	}
 	// 加载 json 内容
 	var result []interface{}
@@ -74,7 +75,7 @@ func (plugin *JQ) Exec() error {
 			if err, ok := err.(*gojq.HaltError); ok && err.Value() == nil {
 				break
 			}
-			return fail(fmt.Errorf("jq 执行错误: %v", err))
+			return fail(fmt.Errorf(i18n.Tf("jq 执行错误: %v", err)))
 		}
 		result = append(result, v)
 	}

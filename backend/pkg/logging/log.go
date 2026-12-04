@@ -2,11 +2,12 @@ package logging
 
 import (
 	"fmt"
-	"github.com/Martin2877/blue-team-box/pkg/conf"
 	"os"
 	"reflect"
 	"strings"
 	"time"
+
+	"github.com/Martin2877/blue-team-box/pkg/conf"
 
 	"github.com/natefinch/lumberjack"
 	"go.uber.org/zap"
@@ -23,12 +24,15 @@ type Config interface {
 	DebugOutput() string
 }
 
-func Setup(){
+// ConsoleEnabled 日志是否同时输出到控制台（stdout）。
+// CLI/TUI 模式下置 false，仅写日志文件，避免污染终端输出与 TUI 界面。
+var ConsoleEnabled = true
+
+func Setup() {
 	loggerCfg := conf.GlobalConfig.LogConfig
 	NewLogger(conf.GlobalConfig.Level(), loggerCfg.MaxSize, loggerCfg.MaxBackups, loggerCfg.MaxAge,
 		loggerCfg.Compress, conf.GlobalConfig)
 }
-
 
 var (
 	sugarInfoLogger  *zap.SugaredLogger
@@ -89,7 +93,7 @@ func Warn(v ...interface{}) {
 
 func Debug(v ...interface{}) {
 	format := formatArgs(v)
-	if conf.GlobalConfig.ServerConfig.RunMode != "debug"{
+	if conf.GlobalConfig.ServerConfig.RunMode != "debug" {
 		return
 	}
 	sugarDebugLogger.Debug("", fmt.Sprintf(format, v...))
@@ -176,9 +180,14 @@ func newCore(filePath string, level zapcore.Level, maxSize int, maxBackups int, 
 		EncodeCaller:   zapcore.FullCallerEncoder,      // 全路径编码器
 		EncodeName:     zapcore.FullNameEncoder,
 	}
+	// 默认打印到控制台和文件；ConsoleEnabled=false 时仅写文件
+	ws := zapcore.AddSync(&hook)
+	if ConsoleEnabled {
+		ws = zapcore.NewMultiWriteSyncer(zapcore.AddSync(os.Stdout), ws)
+	}
 	return zapcore.NewCore(
-		zapcore.NewJSONEncoder(encoderConfig),                                           // 编码器配置
-		zapcore.NewMultiWriteSyncer(zapcore.AddSync(os.Stdout), zapcore.AddSync(&hook)), // 打印到控制台和文件
+		zapcore.NewJSONEncoder(encoderConfig), // 编码器配置
+		ws,
 		atomicLevel, // 日志级别
 	)
 }

@@ -1,6 +1,7 @@
 import { h } from 'vue';
 import { NTag } from 'naive-ui';
 import CodeView from '@/components/CodeView/index.vue';
+import { t } from '@/locales';
 
 // 展开行中的检测结果渲染为只读代码视图；JSON 结果做格式化
 function expandCode(content: string, filename = '', height = 360) {
@@ -18,14 +19,14 @@ function prettyJson(raw: string): string {
 function stateRender(row) {
   var state;
   switch (row.state) {
-    case 0: { state = '空闲'; break; }
-    case 1: { state = '运行'; break; }
-    case 2: { state = '暂停'; break; }
-    case 3: { state = '停止'; break; }
-    case 4: { state = '完成'; break; }
-    default: { state = '空闲'; break; }
+    case 0: { state = t('空闲'); break; }
+    case 1: { state = t('运行'); break; }
+    case 2: { state = t('暂停'); break; }
+    case 3: { state = t('停止'); break; }
+    case 4: { state = t('完成'); break; }
+    default: { state = t('空闲'); break; }
   }
-  return h(NTag, { type: state }, { default: () => state });
+  return h(NTag, { type: 'default' }, { default: () => state });
 }
 
 // SQLi / XSS / Bash 共用列结构：关联 payload 文件名 + result 详情
@@ -38,7 +39,7 @@ export function payloadColumns() {
     },
     { title: 'id', key: 'id', width: 30 },
     {
-      title: '文件名称',
+      title: t('文件名称'),
       key: 'name',
       width: 40,
       render(row) {
@@ -47,9 +48,9 @@ export function payloadColumns() {
         }
       },
     },
-    { title: '详情', key: 'result', width: 100 },
-    { title: '检测时间', key: 'CreatedAt', width: 100 },
-    { title: '状态', key: 'state', width: 50, render: stateRender },
+    { title: t('详情'), key: 'result', width: 100 },
+    { title: t('检测时间'), key: 'CreatedAt', width: 100 },
+    { title: t('状态'), key: 'state', width: 50, render: stateRender },
   ];
 }
 
@@ -73,10 +74,10 @@ export function webshellColumns() {
         }
       },
     },
-    { title: '检出情况', key: 'result', width: 80 },
-    { title: '去混淆代码', key: 'code', width: 80 },
-    { title: '调用链', key: 'chain', width: 80 },
-    { title: '检测时间', key: 'CreatedAt', width: 100 },
-    { title: '状态', key: 'state', width: 50, render: stateRender },
+    { title: t('检出情况'), key: 'result', width: 80 },
+    { title: t('去混淆代码'), key: 'code', width: 80 },
+    { title: t('调用链'), key: 'chain', width: 80 },
+    { title: t('检测时间'), key: 'CreatedAt', width: 100 },
+    { title: t('状态'), key: 'state', width: 50, render: stateRender },
   ];
 }

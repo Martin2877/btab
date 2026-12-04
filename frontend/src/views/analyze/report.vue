@@ -28,7 +28,7 @@
           />
         </div>
         <span class="muted" style="flex: none"
-          >{{ progress.current || '进行中' }}（{{ progress.done }}/{{ progress.total }}）</span
+          >{{ progress.current || $t('进行中') }}（{{ progress.done }}/{{ progress.total }}）</span
         >
       </n-space>
     </n-card>
@@ -42,7 +42,9 @@
             ? $t('report.inputLog')
             : $t('report.inputText')
         }}</n-descriptions-item>
-        <n-descriptions-item :label="$t('report.inputSource')">{{ task.input_name }}</n-descriptions-item>
+        <n-descriptions-item :label="$t('report.inputSource')">{{
+          displayInputName(task.input_name)
+        }}</n-descriptions-item>
         <n-descriptions-item :label="$t('report.size')">{{ fmtSize(task.input_size) }}</n-descriptions-item>
         <n-descriptions-item :label="$t('report.methods')">{{ methodText }}</n-descriptions-item>
         <n-descriptions-item :label="$t('report.taskId')">{{ task.id }}</n-descriptions-item>
@@ -133,7 +135,7 @@
             }}</n-descriptions-item>
           </n-descriptions>
           <template v-if="httpArgs.length">
-            <n-divider dashed style="margin: 10px 0">可疑参数</n-divider>
+            <n-divider dashed style="margin: 10px 0">{{ $t('可疑参数') }}</n-divider>
             <n-descriptions :column="2" label-placement="left" size="small" bordered>
               <n-descriptions-item v-for="it in httpArgs" :key="it.k" :label="it.k">
                 {{ it.type }}：{{ it.value }}
@@ -152,7 +154,7 @@
             <n-divider dashed style="margin: 10px 0">{{ $t('report.topIp') }}</n-divider>
             <n-descriptions :column="2" label-placement="left" size="small" bordered>
               <n-descriptions-item v-for="it in report.log.top_ip" :key="it[0]" :label="it[0]">
-                {{ it[1] }} 次
+                {{ it[1] }} {{ $t('次') }}
               </n-descriptions-item>
             </n-descriptions>
           </template>
@@ -160,7 +162,7 @@
             <n-divider dashed style="margin: 10px 0">{{ $t('report.topPath') }}</n-divider>
             <n-descriptions :column="1" label-placement="left" size="small" bordered>
               <n-descriptions-item v-for="it in report.log.top_path" :key="it[0]" :label="it[0]">
-                {{ it[1] }} 次
+                {{ it[1] }} {{ $t('次') }}
               </n-descriptions-item>
             </n-descriptions>
           </template>
@@ -181,7 +183,7 @@
               >{{ $t('report.events') }}
               <n-tag size="tiny" :bordered="false">{{ report.events.length }}</n-tag>
               <span v-if="report.flows != null" class="muted"
-                >，HTTP 会话 {{ report.flows }} 条</span
+                >{{ $t('，HTTP 会话 {n} 条', { n: report.flows }) }}</span
               ></span
             >
           </template>
@@ -203,7 +205,7 @@
                     class="sev-tag"
                     >{{ ev.severity }}</n-tag
                   >
-                  <span class="event-name">{{ ev.name || '未命名事件' }}</span>
+                  <span class="event-name">{{ ev.name || $t('未命名事件') }}</span>
                   <n-tag
                     v-if="ev.type"
                     size="tiny"
@@ -226,13 +228,90 @@
                 </n-space>
               </template>
               <div class="event-meta" v-if="(ev.src || []).length || (ev.dst || []).length">
-                <span class="meta-label">源/目的</span>
+                <span class="meta-label">{{ $t('源/目的') }}</span>
                 <span class="meta-val"
                   >{{ (ev.src || []).join(', ') || '?' }} →
                   {{ (ev.dst || []).join(', ') || '?' }}</span
                 >
               </div>
-              <pre v-if="ev.desc" class="event-desc">{{ ev.desc }}</pre>
+              <!-- nuclei 命中：按 请求行/matcher/响应证据/提取值 结构化展示 -->
+              <div v-if="ev.nuclei" class="nk">
+                <div class="nk-req">
+                  <span class="nk-method">{{ ev.nuclei.method }}</span>
+                  <span class="nk-uri">{{ ev.nuclei.uri }}</span>
+                  <n-tag
+                    v-if="ev.nuclei.status"
+                    size="tiny"
+                    :bordered="false"
+                    :type="
+                      ev.nuclei.status >= 500
+                        ? 'error'
+                        : ev.nuclei.status >= 400
+                        ? 'warning'
+                        : 'success'
+                    "
+                    >{{ ev.nuclei.status }}</n-tag
+                  >
+                </div>
+                <div class="nk-meta">
+                  <span v-if="ev.nuclei.host">Host: {{ ev.nuclei.host }}</span>
+                  <span v-if="ev.nuclei.req_frame">
+                    {{ $t('帧') }} {{ ev.nuclei.req_frame
+                    }}<template v-if="ev.nuclei.resp_frame">
+                      → {{ ev.nuclei.resp_frame }}</template
+                    >
+                  </span>
+                  <n-tag
+                    v-for="tg in ev.nuclei.tags || []"
+                    :key="tg"
+                    size="tiny"
+                    :bordered="false"
+                    >{{ tg }}</n-tag
+                  >
+                </div>
+                <div v-if="(ev.nuclei.matchers || []).length" class="nk-line">
+                  <span class="nk-label">{{ $t('命中 matcher') }}</span>
+                  <n-tag
+                    v-for="m in ev.nuclei.matchers"
+                    :key="m"
+                    size="tiny"
+                    type="info"
+                    :bordered="false"
+                    class="mono"
+                    >{{ m }}</n-tag
+                  >
+                </div>
+                <div v-if="(ev.nuclei.resp_evidence || []).length" class="nk-line">
+                  <span class="nk-label">{{ $t('响应证据') }}</span>
+                  <div class="nk-ev">
+                    <code v-for="(e2, j) in ev.nuclei.resp_evidence" :key="j">{{ e2 }}</code>
+                  </div>
+                </div>
+                <div
+                  v-if="ev.nuclei.extracted && Object.keys(ev.nuclei.extracted).length"
+                  class="nk-line"
+                >
+                  <span class="nk-label">{{ $t('提取值') }}</span>
+                  <div class="nk-ex">
+                    <div v-for="(vals, k) in ev.nuclei.extracted" :key="k">
+                      <span class="mono">{{ k }}</span
+                      >: {{ (vals || []).join(', ') }}
+                    </div>
+                  </div>
+                </div>
+                <div v-if="ev.nuclei.description" class="nk-desc">{{ ev.nuclei.description }}</div>
+                <div v-if="(ev.nuclei.reference || []).length" class="nk-refs">
+                  <a
+                    v-for="r in ev.nuclei.reference"
+                    :key="r"
+                    :href="r"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ r }}</a
+                  >
+                </div>
+              </div>
+              <pre v-else-if="ev.desc" class="event-desc">{{ ev.desc }}</pre>
             </n-collapse-item>
           </n-collapse>
         </n-collapse-item>
@@ -250,6 +329,7 @@
   import { SankeyChart } from 'echarts/charts';
   import { getAnalyzeTask, getAnalyzeMethods } from '@/api/analyze';
   import { useECharts } from '@/hooks/web/useECharts';
+  import { t, displayInputName } from '@/locales';
 
   const route = useRoute();
   const router = useRouter();
@@ -290,8 +370,8 @@
       (e.src || []).forEach((s: string) => srcN.set(s, (srcN.get(s) || 0) + 1));
       (e.dst || []).forEach((d: string) => dstN.set(d, (dstN.get(d) || 0) + 1));
     }
-    const mapSrc = topKeys(srcN, 15, '其他来源');
-    const mapDst = topKeys(dstN, 15, '其他目标');
+    const mapSrc = topKeys(srcN, 15, t('其他来源'));
+    const mapDst = topKeys(dstN, 15, t('其他目标'));
     const nodes = new Map<string, any>();
     const linkN = new Map<string, { value: number; phases: Set<string> }>();
     const node = (key: string, color: string) => {
@@ -299,8 +379,8 @@
     };
     for (const e of evs) {
       // 源/目的缺省时挂到占位节点，保证事件数与列表一致
-      const srcs = (e.src || []).length ? (e.src || []).map(mapSrc) : ['(未知源)'];
-      const dsts = (e.dst || []).length ? (e.dst || []).map(mapDst) : ['(未知目的)'];
+      const srcs = (e.src || []).length ? (e.src || []).map(mapSrc) : [t('(未知源)')];
+      const dsts = (e.dst || []).length ? (e.dst || []).map(mapDst) : [t('(未知目的)')];
       for (const s of srcs) {
         node('s:' + s, '#2d8cf0');
         for (const d of dsts) {
@@ -337,9 +417,9 @@
             trigger: 'item',
             formatter: (p: any) =>
               p.dataType === 'edge'
-                ? `${stripKey(p.data.source)} → ${stripKey(p.data.target)}：${p.data.value} 条事件` +
-                  (p.data.phases?.length ? `<br/>阶段：${p.data.phases.join('、')}` : '')
-                : `${stripKey(p.name)}：${p.value} 条事件`,
+                ? `${stripKey(p.data.source)} → ${stripKey(p.data.target)}：${t('{n} 条事件', { n: p.data.value })}` +
+                  (p.data.phases?.length ? `<br/>${t('阶段')}：${p.data.phases.join('、')}` : '')
+                : `${stripKey(p.name)}：${t('{n} 条事件', { n: p.value })}`,
           },
           series: [
             {
@@ -402,31 +482,38 @@
     expEvents.value = allEventNames();
   }
 
-  const itemCols = [
+  // webshell/bash 等引擎的 result 是对象，String() 会得到 [object Object]，统一转可读文本
+  const itemResultText = (r: any) =>
+    r.result == null
+      ? ''
+      : typeof r.result === 'string'
+      ? r.result
+      : JSON.stringify(r.result, null, 2);
+  const itemCols = computed(() => [
     {
       type: 'expand',
       width: 36,
       renderExpand: (r: any) =>
-        h('pre', { class: 'item-expand' }, String(r.result ?? '') || '无详情'),
+        h('pre', { class: 'item-expand' }, itemResultText(r) || t('无详情')),
     },
-    { title: '引擎', key: 'title', width: 120 },
+    { title: t('引擎'), key: 'title', width: 120 },
     {
-      title: '判定',
+      title: t('判定'),
       key: 'found',
       width: 80,
       render: (r: any) =>
         h(NTag, { size: 'small', bordered: false, type: r.found ? 'error' : 'default' }, () =>
-          r.found ? '命中' : '未命中'
+          r.found ? t('命中') : t('未命中')
         ),
     },
-    { title: '分值', key: 'score', width: 60 },
+    { title: t('分值'), key: 'score', width: 60 },
     {
-      title: '结果',
+      title: t('结果'),
       key: 'result',
       ellipsis: { tooltip: true },
-      render: (r: any) => String(r.result ?? ''),
+      render: (r: any) => itemResultText(r),
     },
-  ];
+  ]);
 
   const httpSummary = computed(() => {
     const s = report.http?.summary || {};
@@ -437,7 +524,7 @@
   const httpArgs = computed(() => {
     const a = report.http?.url_args || {};
     return Object.entries(a)
-      .filter(([, v]: any) => v?.type === '可疑')
+      .filter(([, v]: any) => v?.type === '可疑' || v?.type === 'suspicious')
       .map(([k, v]: any) => ({ k, type: v.type, value: String(v.value ?? '') }));
   });
   const emptyResult = computed(
@@ -450,7 +537,7 @@
   );
 
   const methodText = computed(() => {
-    if (!task.methods) return '自动（全部适用）';
+    if (!task.methods) return t('自动（全部适用）');
     return task.methods
       .split(',')
       .map((m: string) => methodNames.value[m] || m)
@@ -471,7 +558,13 @@
       .replace(/\+\d+:\d+$/, '');
   }
   const stepText = (s: string) =>
-    (({ hit: '检出', error: '异常', skip: '跳过', ok: '完成', running: '进行中' } as any)[s] || s);
+    (({
+      hit: t('检出'),
+      error: t('异常'),
+      skip: t('跳过'),
+      ok: t('完成'),
+      running: t('进行中'),
+    } as any)[s] || s);
   const stepTagType = (s: string) =>
     (({ hit: 'error', error: 'warning', skip: 'default', ok: 'success', running: 'info' } as any)[
       s
@@ -482,7 +575,7 @@
   function load() {
     const id = Number(route.query.id);
     if (!id) {
-      message.warning('缺少任务 id');
+      message.warning(t('缺少任务 id'));
       return;
     }
     getAnalyzeTask({ id })
@@ -649,5 +742,83 @@
     word-break: break-all;
     max-height: 320px;
     overflow-y: auto;
+  }
+  // ===== nuclei 命中结构化展示 =====
+  .nk {
+    margin-top: 2px;
+    font-size: 12px;
+    .mono {
+      font-family: Consolas, 'Courier New', monospace;
+    }
+  }
+  .nk-req {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(45, 140, 240, 0.06);
+    border-left: 3px solid #2d8cf0;
+    border-radius: 4px;
+    font-family: Consolas, 'Courier New', monospace;
+    word-break: break-all;
+  }
+  .nk-method {
+    flex: none;
+    font-weight: 700;
+    color: #2d8cf0;
+  }
+  .nk-uri {
+    flex: 1;
+  }
+  .nk-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    color: #888;
+  }
+  .nk-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .nk-label {
+    flex: none;
+    width: 84px;
+    padding-top: 2px;
+    color: #888;
+  }
+  .nk-ev {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    code {
+      padding: 2px 8px;
+      background: rgba(208, 48, 80, 0.06);
+      border-radius: 4px;
+      font-family: Consolas, 'Courier New', monospace;
+      word-break: break-all;
+    }
+  }
+  .nk-ex {
+    flex: 1;
+    word-break: break-all;
+  }
+  .nk-desc {
+    margin-top: 6px;
+    color: #555;
+  }
+  .nk-refs {
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    a {
+      color: #2d8cf0;
+      word-break: break-all;
+    }
   }
 </style>

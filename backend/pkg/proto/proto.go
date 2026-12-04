@@ -7,7 +7,6 @@ import (
 
 	"github.com/Martin2877/blue-team-box/engine"
 
-	"log"
 	"net"
 
 	"github.com/Martin2877/blue-team-box/pkg/conf"
@@ -191,18 +190,20 @@ func (ins *gRPCSearchServer) SubmitByName(ctx context.Context, in *pb.SubmitByNa
 	return &pb.SubmitByNameReply{Message: &jResp}, nil
 }
 
-func RunGRPCServer(port string) {
+// RunGRPCServer 启动 gRPC 服务；address 为空表示未配置（返回 nil 跳过），
+// 监听/serve 失败返回 error 由调用方决定生死（web 模式下仅告警）
+func RunGRPCServer(port string) error {
 	var address string
 	if port != "" {
 		address = fmt.Sprintf(":%s", port)
 	} else if conf.GlobalConfig.GRPCConfig.Address != "" {
 		address = conf.GlobalConfig.GRPCConfig.Address
 	} else {
-		log.Fatalf("grpc address not found")
+		return nil
 	}
 	lis, err := net.Listen("tcp", address)
 	if err != nil {
-		log.Fatalf("failed to listen: %v", err)
+		return fmt.Errorf("grpc listen %s: %w", address, err)
 	}
 	s := grpc.NewServer()
 	pb.RegisterBTABServer(s, &gRPCBTABServer{})
@@ -211,6 +212,7 @@ func RunGRPCServer(port string) {
 
 	fmt.Printf("Starting gRPC listen on: %s\n", address)
 	if err := s.Serve(lis); err != nil {
-		log.Fatalf("failed to serve: %v", err)
+		return fmt.Errorf("grpc serve: %w", err)
 	}
+	return nil
 }

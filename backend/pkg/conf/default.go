@@ -6,6 +6,7 @@ import (
 )
 
 var defaultYamlByte = []byte(`
+language: en  # 界面与报告语言：en（默认）| zh；亦可被 --lang / BTAB_LANG 覆盖
 dbConfig:
     enabledefault: false
 #    mysql:

@@ -2,6 +2,7 @@ package db
 
 import (
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/Martin2877/blue-team-box/pkg/conf"
@@ -25,12 +26,15 @@ const (
 
 var GlobalDB *gorm.DB
 
+// LogWriter gorm 诊断日志输出目标；CLI/TUI 模式可改为 stderr/io.Discard 以保持 stdout 纯净
+var LogWriter io.Writer = os.Stdout
+
 func Setup() {
 	var err error
 	dbConfig := conf.GlobalConfig.DbConfig
 	// release 模式下全局静默 gorm 日志（含 AutoMigrate 期间的 SLOW SQL 噪音）
 	// IgnoreRecordNotFoundError: 代码中以 First 命中零值表示"不存在"，属正常流程，不逐条打印 record not found
-	gormLogger := logger.New(log.New(os.Stdout, "\r\n", log.LstdFlags), logger.Config{
+	gormLogger := logger.New(log.New(LogWriter, "\r\n", log.LstdFlags), logger.Config{
 		SlowThreshold:             200 * time.Millisecond,
 		LogLevel:                  logger.Warn,
 		IgnoreRecordNotFoundError: true,
@@ -67,7 +71,7 @@ func Setup() {
 			log.Fatalf("db.Setup err: config.yaml sqlite config not set")
 		}
 		if dbConfig.EnableDefault {
-			fmt.Println(os.Args[0])
+			log.Println(os.Args[0])
 			dir, err := filepath.Abs(filepath.Dir(os.Args[0]))
 			if err != nil {
 				log.Fatalf("db.Setup, fail to get current path: %v", err)

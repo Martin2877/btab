@@ -8,7 +8,7 @@
 >
   <n-space vertical>
     <n-input
-      placeholder="填写 json 内容"
+      :placeholder="$t('填写 json 内容')"
       type="textarea"
       size="medium"
       :autosize="{
@@ -20,21 +20,21 @@
       @change="textSubmit"
     />
     <n-input
-      placeholder="jq 过滤语句"
+      :placeholder="$t('jq 过滤语句')"
       show-count clearable
       v-model:value="textValue.payloads.filter"
       @blur="textSubmit"
     />
     <n-space>
-      <n-button type="primary" :loading="formBtnLoading" @click="textSubmit">提交</n-button>
-      <n-button @click="fillSample">示例</n-button>
-      <n-button @click="resetForm">重置</n-button>
+      <n-button type="primary" :loading="formBtnLoading" @click="textSubmit">{{ $t('提交') }}</n-button>
+      <n-button @click="fillSample">{{ $t('示例') }}</n-button>
+      <n-button @click="resetForm">{{ $t('重置') }}</n-button>
     </n-space>
 
     <n-tabs type="line" animated>
       <n-tab-pane name="PLAIN" tab="PLAIN">
         <n-input
-          placeholder="获取结果"
+          :placeholder="$t('获取结果')"
           type="textarea"
           size="medium"
           :autosize="{
@@ -57,6 +57,7 @@
 import { reactive, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import { addOnceToolsPluginList} from '@/api/table/list';
+import { t } from '@/locales';
 
 
 
@@ -105,7 +106,7 @@ function textSubmit(e) {
           }
         });
       } else {
-        message.error('请填写完整信息');
+        message.error(t('请填写完整信息'));
       }
       formBtnLoading.value = false;
     });

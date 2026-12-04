@@ -1,6 +1,7 @@
 package SerializationDumper
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
@@ -405,7 +406,7 @@ var nonHex = regexp.MustCompile(`[\s:]`)
 func decodeInput(s string) ([]byte, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return nil, errors.New("内容为空")
+		return nil, errors.New(i18n.T("内容为空"))
 	}
 	h := strings.ReplaceAll(nonHex.ReplaceAllString(s, ""), "0x", "")
 	if b, err := hex.DecodeString(h); err == nil {
@@ -416,7 +417,7 @@ func decodeInput(s string) ([]byte, error) {
 			return b, nil
 		}
 	}
-	return nil, errors.New("内容不是合法的十六进制或 base64")
+	return nil, errors.New(i18n.T("内容不是合法的十六进制或 base64"))
 }
 
 // Dump 解析 Java 序列化数据并输出结构；解析中途出错时仍返回已解析的部分，并带 error

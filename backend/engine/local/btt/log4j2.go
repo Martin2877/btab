@@ -76,9 +76,7 @@ func resolveExpr(expr string) Log4j2Lookup {
 	l.Value = body[idx+1:]
 
 	// 处理 ${prefix:-default} 默认值语法
-	if strings.HasPrefix(l.Value, ":-") {
-		l.Value = l.Value[2:]
-	}
+	l.Value = strings.TrimPrefix(l.Value, ":-")
 
 	if l.Prefix == "jndi" {
 		l.Danger = true

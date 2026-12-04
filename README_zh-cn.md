@@ -79,7 +79,7 @@
 
 ![攻击载荷检测](./docs/screenshots/risk-payload.png)
 
-- 检测引擎（漏洞检测引擎 / 行为检测引擎）
+- 检测引擎（漏洞检测引擎 / 行为检测引擎 / URL 规则引擎）
 
 ![漏洞检测引擎概览](./docs/screenshots/engine-vuln.png)
 
@@ -88,6 +88,8 @@
 ![行为检测引擎概览](./docs/screenshots/engine-logic.png)
 
 ![行为检测脚本](./docs/screenshots/engine-logic-scripts.png)
+
+![URL规则引擎](./docs/screenshots/engine-urlrule.png)
 
 - 威胁仓库与辅助工具
 
@@ -132,6 +134,8 @@ pip install grpcio-tools
 
 双击执行即可。启动后访问本地的 8001 端口： http://localhost:8001
 
+首次打开为登录页，默认填充 `admin` / `123456` 直接登录即可（当前版本登录为占位实现，任意账号密码均可进入）。
+
 ### 命令行使用
 
 ```shell
@@ -154,7 +158,64 @@ btab wf -t pcapcheck -f xxx.pcap
 btab wf -t pc -f xxx.pcap        # pc 为 pcapcheck 的别名
 ## SQL 注入检测
 btab wf -t sqli -c "' and 1+1"
+
+# 一键分析：自动识别输入类型（pcap 流量包 / web 日志 / 载荷文本）
+btab analyze -f sample.pcap
+btab analyze -f access.log
+btab analyze -c "GET /a?id=1' OR '1'='1 HTTP/1.1"
+echo "payload" | btab analyze --stdin
+btab analyze -f x.pcap --methods flow,strategy   # 指定检测方式
+btab analyze -f x.pcap --json -o report.json     # JSON 报告写入文件
+
+# 载荷快速识别（webshell/bash/log4j2/sqli/xss/nuclei 特征）
+btab detect -c "1' OR '1'='1"
+btab detect -c "..." -e sqli,xss                 # 指定引擎
+
+# 流量包专项分析
+btab pcap flows x.pcap            # HTTP 会话梳理 + 载荷检测
+btab pcap detect x.pcap           # 内置行为检测脚本（JS 策略）
+btab pcap nuclei x.pcap           # 启用的 nuclei 模板检测
+btab pcap session x.pcap          # 跨会话关联分析
+btab pcap strategies              # 列出行为检测策略
+
+# 载荷解码
+btab decode -e base64 "aGVsbG8="
+
+# 引擎 DSL / 任务历史
+btab engine -q "| jq |: filter .x |: content {...}"
+btab task list
+btab task show 1
+
+# 智能体能力清单（命令/参数/JSON 契约/退出码，一份 JSON 全描述）
+btab spec
+
+# 检测能力基准评测：外部数据集文件的检出率/精确率/误报率/F1
+btab bench --dataset corpus/bench.jsonl        # 仓库自带基线数据集
+btab bench --dataset ./corpus.jsonl -v         # .jsonl/.json/.csv，每条样本含 feature+label 字段
+
+# 终端交互界面（任务列表、新建分析、实时进度、报告查看、系统状态）
+btab tui
 ```
+
+`analyze` 创建的分析任务与 Web 界面共用同一数据库，可通过 `btab task show`、`btab tui` 或 Web 界面回看报告。所有 CLI 命令均在 btab 安装目录（`config.yaml` 所在目录）下执行。
+
+#### 面向智能体 / 自动化
+
+所有分析命令支持 `--json`（stdout 纯净、诊断走 stderr）与语义退出码（`0` 成功 · `1` 参数/运行错误 · `2` 分析失败 · `3` 检出风险）。`btab spec` 输出机器可读能力清单供工具自发现；`btab bench --dataset <file>` 用 `.jsonl`/`.json`/`.csv` 数据集评测检出率/精确率/误报率/F1（`bash backend/tools/fetch_corpus.sh ./corpus.jsonl` 可下载清洗 PayloadsAllTheThings + SecLists 数据集）。注意 flag 须写在位置参数之前。
+
+#### 多语言（i18n）
+
+Web 界面同样支持中英双语——默认为中文，可通过右上角的语言切换按钮切换为 English。
+
+CLI 与 TUI 均支持中英双语，**默认为英文**，切换中文：
+
+```bash
+btab --lang zh detect -c "1' OR '1'='1"   # 全局 flag，放在子命令之前
+BTAB_LANG=zh btab tui                      # 环境变量
+# 或在 config.yaml 中设置 `language: zh`   # 持久化配置
+```
+
+优先级：`--lang` > `BTAB_LANG` > `config.yaml: language` > 系统 locale（`LC_ALL`/`LANG`）> `en`。`--json` 输出与语言无关，字段名与类型码保持稳定，适合智能体与管道调用。
 
 ## 开发编译说明
 

@@ -5,6 +5,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
+
 	"github.com/Martin2877/blue-team-box/api/msg"
 	"github.com/corazawaf/libinjection-go"
 )
@@ -31,7 +33,7 @@ func (sqli *Sqli) SubmitLines(contents []string) (*msg.JsonResponse, error) {
 	}
 	if len(res.Catch) > 0 {
 		res.Found = true
-		res.Result = fmt.Sprintf("存在SQL注入，总数 %d 条, 检出 %d 条，未检出 %d 条", len(res.Catch)+len(res.NoCatch), len(res.Catch), len(res.NoCatch))
+		res.Result = fmt.Sprintf(i18n.T("存在SQL注入，总数 %d 条, 检出 %d 条，未检出 %d 条"), len(res.Catch)+len(res.NoCatch), len(res.Catch), len(res.NoCatch))
 		jres := msg.JsonResponse{
 			Code:    20000,
 			Message: "",
@@ -61,7 +63,7 @@ func checkParams(m url.Values) (bool, []string) {
 			found, fingerprint := libinjection.IsSQLi(v)
 			if found {
 				foundAny = true
-				results = append(results, fmt.Sprintf("参数【%s】内容【%s】命中词法【%s】", name, v, fingerprint))
+				results = append(results, fmt.Sprintf(i18n.T("参数【%s】内容【%s】命中词法【%s】"), name, v, fingerprint))
 			}
 		}
 	}
@@ -80,15 +82,15 @@ func (sqli *Sqli) SubmitOnce(content string) (*msg.JsonResponse, error) {
 				if foundAny, results := checkParams(m); foundAny {
 					return &msg.JsonResponse{
 						Code:    20000,
-						Message: "发现sql注入",
-						Result:  fmt.Sprint("检测情况：", strings.Join(results, " , ")),
+						Message: i18n.T("发现sql注入"),
+						Result:  fmt.Sprint(i18n.T("检测情况："), strings.Join(results, " , ")),
 						Type:    "success",
 					}, nil
 				}
 				return &msg.JsonResponse{
 					Code:    40400,
-					Message: "未检测到sql注入",
-					Result:  "未发现SQL注入",
+					Message: i18n.T("未检测到sql注入"),
+					Result:  i18n.T("未发现SQL注入"),
 					Type:    "success",
 				}, nil
 			}
@@ -101,8 +103,8 @@ func (sqli *Sqli) SubmitOnce(content string) (*msg.JsonResponse, error) {
 			if foundAny, results := checkParams(m); foundAny {
 				return &msg.JsonResponse{
 					Code:    20000,
-					Message: "发现sql注入",
-					Result:  fmt.Sprint("检测情况：", strings.Join(results, " , ")),
+					Message: i18n.T("发现sql注入"),
+					Result:  fmt.Sprint(i18n.T("检测情况："), strings.Join(results, " , ")),
 					Type:    "success",
 				}, nil
 			}
@@ -116,16 +118,16 @@ func (sqli *Sqli) SubmitOnce(content string) (*msg.JsonResponse, error) {
 		// 返回结果
 		jres := msg.JsonResponse{
 			Code:    20000,
-			Message: "发现sql注入",
-			Result:  fmt.Sprintf("检测到SQL注入,内容为【%s】, %s", content, detail),
+			Message: i18n.T("发现sql注入"),
+			Result:  fmt.Sprintf(i18n.T("检测到SQL注入,内容为【%s】, %s"), content, detail),
 			Type:    "success",
 		}
 		return &jres, nil
 	} else {
 		jres := msg.JsonResponse{
 			Code:    40400,
-			Message: "未检测到sql注入",
-			Result:  "未发现SQL注入",
+			Message: i18n.T("未检测到sql注入"),
+			Result:  i18n.T("未发现SQL注入"),
 			Type:    "success",
 		}
 		return &jres, nil

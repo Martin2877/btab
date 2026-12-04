@@ -27,6 +27,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
+
 	"github.com/corazawaf/libinjection-go"
 	"github.com/dop251/goja"
 )
@@ -77,6 +79,25 @@ type Event struct {
 	Rule string   `json:"rule,omitempty"`
 	Src  []string `json:"src,omitempty"`
 	Dst  []string `json:"dst,omitempty"`
+	// Nuclei nuclei 检出的结构化细节（仅 Engine=nuclei 的事件有值），
+	// 供前端按 请求行/matcher/证据/提取值 维度富展示，避免把所有信息压进 desc 一行
+	Nuclei *NucleiHit `json:"nuclei,omitempty"`
+}
+
+// NucleiHit nuclei 模板命中的结构化细节（Event.Nuclei 的载荷）
+type NucleiHit struct {
+	Host         string              `json:"host,omitempty"`
+	Method       string              `json:"method,omitempty"`
+	URI          string              `json:"uri,omitempty"`
+	Status       int                 `json:"status,omitempty"`
+	ReqFrame     int                 `json:"req_frame,omitempty"`
+	RespFrame    int                 `json:"resp_frame,omitempty"`
+	Tags         []string            `json:"tags,omitempty"`
+	Description  string              `json:"description,omitempty"`
+	Reference    []string            `json:"reference,omitempty"`
+	Matchers     []string            `json:"matchers,omitempty"`
+	RespEvidence []string            `json:"resp_evidence,omitempty"`
+	Extracted    map[string][]string `json:"extracted,omitempty"`
 }
 
 type StrategyResult struct {
@@ -184,7 +205,7 @@ func Compile(file, src string, builtin bool) (*Strategy, error) {
 		return nil, err
 	}
 	if _, ok := goja.AssertFunction(vm.Get("process")); !ok {
-		return nil, fmt.Errorf("缺少 process(pcap, util) 函数")
+		return nil, fmt.Errorf(i18n.T("缺少 process(pcap, util) 函数"))
 	}
 	s := &Strategy{ID: id, Name: id, Builtin: builtin, source: src}
 	if info, ok := vm.Get("INFO").Export().(map[string]interface{}); ok {
@@ -286,7 +307,7 @@ func (r *Registry) runFor(src Source, ids []string, onDone func(StrategyResult),
 	for _, id := range ids {
 		s := r.Get(id)
 		if s == nil {
-			return nil, fmt.Errorf("找不到检测策略: %s", id)
+			return nil, fmt.Errorf(i18n.Tf("找不到检测策略: %s", id))
 		}
 		list = append(list, s)
 	}
@@ -400,13 +421,16 @@ func (s *Strategy) run(src Source, timeout time.Duration) (res StrategyResult) {
 		if st, ok := it["status"].(bool); ok && !st {
 			continue
 		}
-		ev := Event{Strategy: s.Name, Type: s.Type, Phase: s.Phase, Engine: "行为脚本", Rule: s.ID}
-		ev.Name, _ = it["name"].(string)
+		// 策略名/事件名/引擎名按当前语言翻译（内置策略的中文名在 i18n 消息表有英文译法；
+		// 自定义脚本未收录的字符串原样透传）
+		ev := Event{Strategy: i18n.T(s.Name), Type: s.Type, Phase: i18n.T(s.Phase), Engine: i18n.T("行为脚本"), Rule: s.ID}
+		name, _ := it["name"].(string)
+		ev.Name = i18n.T(name)
 		ev.Desc, _ = it["desc"].(string)
 		ev.Severity, _ = it["severity"].(string)
 		ev.Src, ev.Dst = toStrings(it["src"]), toStrings(it["dst"])
 		if ev.Name == "" {
-			ev.Name = s.Name
+			ev.Name = i18n.T(s.Name)
 		}
 		res.Events = append(res.Events, ev)
 	}

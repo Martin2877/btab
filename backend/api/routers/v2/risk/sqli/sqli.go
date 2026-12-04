@@ -1,6 +1,7 @@
 package sqli
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"encoding/json"
 
 	"github.com/Martin2877/blue-team-box/api/msg"
@@ -46,13 +47,13 @@ func Submit(c *gin.Context) {
 	paJson := db.RiskSqli{}
 	err := c.ShouldBindJSON(&paJson)
 	if err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	paJson.ForeignPayload = &db.Payload{}
 	*paJson.ForeignPayload = db.GetPayload(paJson.Payload)
 	if paJson.ForeignPayload.Id <= 0 {
-		msg.ResultFailed(c, "payload 不存在")
+		msg.ResultFailed(c, i18n.T("payload 不存在"))
 		return
 	}
 
@@ -60,12 +61,12 @@ func Submit(c *gin.Context) {
 	// 从数据库读取 payload 内容
 	content, err := paJson.ForeignPayload.GetContent()
 	if err != nil {
-		msg.ResultFailed(c, "payload 内容读取失败")
+		msg.ResultFailed(c, i18n.T("payload 内容读取失败"))
 		return
 	}
 	contents := file.SplitLines(content)
 	if len(contents) == 0 {
-		msg.ResultFailed(c, "无检测内容")
+		msg.ResultFailed(c, i18n.T("无检测内容"))
 		return
 	}
 
@@ -79,7 +80,7 @@ func Submit(c *gin.Context) {
 	paJson.State = db.PAStateFinish
 	paJson.Result = string(res)
 	db.AddRiskSqli(paJson)
-	msg.ResultSuccess(c, "检测完成")
+	msg.ResultSuccess(c, i18n.T("检测完成"))
 	return
 }
 
@@ -91,11 +92,11 @@ func SubmitOnce(c *gin.Context) {
 	paJson := SqliOnce{}
 	err := c.ShouldBindJSON(&paJson)
 	if err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if paJson.Payload == "" {
-		msg.ResultFailed(c, "无检测内容")
+		msg.ResultFailed(c, i18n.T("无检测内容"))
 		return
 	}
 
@@ -113,16 +114,16 @@ func Delete(c *gin.Context) {
 	paJson := db.RiskSqli{}
 	err := c.ShouldBindJSON(&paJson)
 	if err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if db.ExistRiskSqliById(paJson.Id) {
 		// 删除数据库
 		db.DeleteRiskSqli(paJson.Id)
-		msg.ResultSuccess(c, "删除成功")
+		msg.ResultSuccess(c, i18n.T("删除成功"))
 		return
 	} else {
-		msg.ResultFailed(c, "删除失败")
+		msg.ResultFailed(c, i18n.T("删除失败"))
 		return
 	}
 }

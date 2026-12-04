@@ -7,6 +7,7 @@
 package nuclei
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -184,7 +185,7 @@ func ParseTemplateOpts(name string, data []byte, opts *ParseOptions) (*Template,
 	t.HTTP = append(t.HTTP, t.Requests...)
 	t.Requests = nil
 	if len(t.HTTP) == 0 {
-		return nil, fmt.Errorf("%s: 模板不包含 http 请求块（不支持的协议: %v）", name, t.Unsupported)
+		return nil, fmt.Errorf(i18n.Tf("%s: 模板不包含 http 请求块（不支持的协议: %v）", name, t.Unsupported))
 	}
 	for i := range t.HTTP {
 		if err := t.HTTP[i].compile(t, opts); err != nil {

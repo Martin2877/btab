@@ -4,8 +4,8 @@
     <n-card :bordered="false" class="proCard" size="small">
       <template #header>
         <n-space align="center" :size="8">
-          <span class="page-title">HTTP 深度解析</span>
-          <n-tag size="small" type="info" :bordered="false">原始报文</n-tag>
+          <span class="page-title">{{ $t('HTTP 深度解析') }}</span>
+          <n-tag size="small" type="info" :bordered="false">{{ $t('原始报文') }}</n-tag>
           <n-tag size="small" type="info" :bordered="false">httpstream</n-tag>
           <n-tag size="small" type="info" :bordered="false">hex</n-tag>
         </n-space>
@@ -13,9 +13,9 @@
       <n-form :model="textValue" ref="formRef" label-placement="left">
         <n-grid cols="1 m:2" responsive="screen" :x-gap="14" :y-gap="10">
           <n-gi>
-            <div class="io-label">请求<span class="io-label-sub">Request / HTTP流 httpstream</span></div>
+            <div class="io-label">{{ $t('请求') }}<span class="io-label-sub">Request / HTTP {{ $t('流') }} httpstream</span></div>
             <n-input
-              placeholder="粘贴 HTTP 请求原文；也可直接粘贴 Wireshark「追踪 HTTP 流 / TCP 流」导出的完整 httpstream 文本（含多个请求/响应对，自动拆分）；文件上传场景可粘贴原始十六进制数据"
+              :placeholder="$t('粘贴 HTTP 请求原文；也可直接粘贴 Wireshark「追踪 HTTP 流 / TCP 流」导出的完整 httpstream 文本（含多个请求/响应对，自动拆分）；文件上传场景可粘贴原始十六进制数据')"
               type="textarea"
               size="medium"
               maxlength="500000"
@@ -25,9 +25,9 @@
             />
           </n-gi>
           <n-gi>
-            <div class="io-label">响应<span class="io-label-sub">Response</span></div>
+            <div class="io-label">{{ $t('响应') }}<span class="io-label-sub">Response</span></div>
             <n-input
-              placeholder="粘贴 HTTP 响应原文；粘贴了完整 httpstream 时可留空（响应框单独粘贴 httpstream 同样支持）；文件下载场景可粘贴原始十六进制数据"
+              :placeholder="$t('粘贴 HTTP 响应原文；粘贴了完整 httpstream 时可留空（响应框单独粘贴 httpstream 同样支持）；文件下载场景可粘贴原始十六进制数据')"
               type="textarea"
               size="medium"
               show-count
@@ -40,13 +40,13 @@
         <div class="action-bar">
           <n-space align="center" :wrap="true">
             <n-button type="primary" :loading="formBtnLoading" @click="textSubmit">
-              解析并检测
+              {{ $t('解析并检测') }}
             </n-button>
-            <n-button @click="openGenModal">合成流量包(.pcap)</n-button>
+            <n-button @click="openGenModal">{{ $t('合成流量包(.pcap)') }}</n-button>
             <n-dropdown trigger="click" :options="sampleOptions" @select="fillSample">
-              <n-button>示例</n-button>
+              <n-button>{{ $t('示例') }}</n-button>
             </n-dropdown>
-            <n-button @click="resetForm">清空</n-button>
+            <n-button @click="resetForm">{{ $t('清空') }}</n-button>
           </n-space>
         </div>
       </n-form>
@@ -56,13 +56,13 @@
     <n-card v-if="risk" :bordered="false" class="proCard" size="small">
       <template #header>
         <n-space align="center" :size="8">
-          <span>风险判定</span>
+          <span>{{ $t('风险判定') }}</span>
           <n-tag
             :type="risk.success ? 'error' : risk.found ? 'warning' : 'default'"
             :bordered="false"
             size="small"
           >
-            {{ risk.success ? '攻击成功' : risk.found ? '发现攻击特征' : '未发现攻击' }}
+            {{ risk.success ? $t('攻击成功') : risk.found ? $t('发现攻击特征') : $t('未发现攻击') }}
           </n-tag>
           <n-tag v-if="exchangeCount > 1" type="info" size="small" :bordered="false">
             httpstream × {{ exchangeCount }}
@@ -77,8 +77,8 @@
       <!-- nuclei 模板引擎命中 -->
       <div v-if="risk.nuclei && risk.nuclei.length" class="risk-block">
         <div class="risk-block-title">
-          <n-tag size="small" type="info" :bordered="false">nuclei 模板引擎</n-tag>
-          <span>请求与响应均命中模板规则（可确认攻击成功）</span>
+          <n-tag size="small" type="info" :bordered="false">nuclei {{ $t('模板引擎') }}</n-tag>
+          <span>{{ $t('请求与响应均命中模板规则（可确认攻击成功）') }}</span>
         </div>
         <div v-for="(f, i) in risk.nuclei" :key="'n' + i" class="risk-item">
           <div class="risk-line">
@@ -90,10 +90,10 @@
               size="tiny"
               :bordered="false"
               class="rule-tag rule-link"
-              title="点击查看检测规则"
+              :title="$t('点击查看检测规则')"
               @click="openRule(f)"
             >
-              规则 {{ f.template_id }}
+              {{ $t('规则') }} {{ f.template_id }}
             </n-tag>
             <n-tag v-if="f.req_frame" size="tiny" type="info" :bordered="false">
               #{{ f.req_frame }}
@@ -102,10 +102,10 @@
           </div>
           <div class="risk-detail">
             <template v-if="f.matchers && f.matchers.length">
-              命中 matcher: {{ f.matchers.join(', ') }}
+              {{ $t('命中 matcher:') }} {{ f.matchers.join(', ') }}
             </template>
             <template v-if="f.evidence && f.evidence.length">
-              {{ f.matchers && f.matchers.length ? '｜' : '' }}证据:
+              {{ f.matchers && f.matchers.length ? '｜' : '' }}{{ $t('证据:') }}
               {{ f.evidence.join(' | ') }}
             </template>
           </div>
@@ -115,8 +115,8 @@
       <!-- 本地特征引擎检出 -->
       <div v-if="risk.items && risk.items.length" class="risk-block">
         <div class="risk-block-title">
-          <n-tag size="small" type="warning" :bordered="false">本地特征引擎</n-tag>
-          <span>请求载荷特征检出</span>
+          <n-tag size="small" type="warning" :bordered="false">{{ $t('本地特征引擎') }}</n-tag>
+          <span>{{ $t('请求载荷特征检出') }}</span>
         </div>
         <div v-for="(it, i) in risk.items" :key="'i' + i" class="risk-item">
           <div class="risk-line">
@@ -129,10 +129,10 @@
               size="tiny"
               :bordered="false"
               class="rule-tag rule-link"
-              title="点击查看检测规则"
+              :title="$t('点击查看检测规则')"
               @click="openRule(it)"
             >
-              查看规则
+              {{ $t('查看规则') }}
             </n-tag>
             <n-tag v-if="it.frame" size="tiny" type="info" :bordered="false">
               #{{ it.frame }}
@@ -140,7 +140,7 @@
           </div>
           <div class="risk-detail">
             <template v-if="it.uri">{{ it.method }} {{ it.uri }} ｜</template>
-            <template v-if="it.rule">规则: {{ it.rule }}</template>
+            <template v-if="it.rule">{{ $t('规则:') }} {{ it.rule }}</template>
             <template v-if="it.detail">{{ it.rule ? ' ｜ ' : '' }}{{ it.detail }}</template>
           </div>
         </div>
@@ -149,8 +149,8 @@
       <!-- 跨会话分析引擎 -->
       <div v-if="risk.session && risk.session.length" class="risk-block">
         <div class="risk-block-title">
-          <n-tag size="small" type="success" :bordered="false">session 跨会话分析引擎</n-tag>
-          <span>多请求关联分析（webshell 密钥协商 / 加密通信还原）</span>
+          <n-tag size="small" type="success" :bordered="false">session {{ $t('跨会话分析引擎') }}</n-tag>
+          <span>{{ $t('多请求关联分析（webshell 密钥协商 / 加密通信还原）') }}</span>
         </div>
         <div v-for="(f, i) in risk.session" :key="'s' + i" class="risk-item">
           <div class="risk-line">
@@ -162,17 +162,17 @@
               type="info"
               :bordered="false"
               class="rule-tag rule-link"
-              title="点击查看检测规则"
+              :title="$t('点击查看检测规则')"
               @click="openRule(f)"
             >
-              规则 {{ f.type }}
+              {{ $t('规则') }} {{ f.type }}
             </n-tag>
           </div>
           <div class="risk-detail">
             {{ f.detail }}
-            <template v-if="f.frames && f.frames.length"> ｜关联请求 #{{ f.frames.join(', #') }}</template>
-            <template v-if="f.password"> ｜口令 {{ f.password }}</template>
-            <template v-if="f.key"> ｜密钥 {{ f.key }}</template>
+            <template v-if="f.frames && f.frames.length"> ｜{{ $t('关联请求') }} #{{ f.frames.join(', #') }}</template>
+            <template v-if="f.password"> ｜{{ $t('口令') }} {{ f.password }}</template>
+            <template v-if="f.key"> ｜{{ $t('密钥') }} {{ f.key }}</template>
           </div>
           <div v-for="(d, j) in (f.decoded || []).slice(0, 4)" :key="'sd' + j" class="decoded-line">
             <span class="decoded-meta">#{{ d.frame }} {{ d.direction }} · {{ d.chain }}</span>
@@ -184,8 +184,8 @@
       <!-- nuclei 疑似模板（仅请求特征） -->
       <div v-if="risk.signature && risk.signature.length" class="risk-block">
         <div class="risk-block-title">
-          <n-tag size="small" type="info" :bordered="false">nuclei 模板引擎</n-tag>
-          <span>疑似对应模板（仅请求侧强特征匹配，通用弱特征已过滤，响应未验证）</span>
+          <n-tag size="small" type="info" :bordered="false">nuclei {{ $t('模板引擎') }}</n-tag>
+          <span>{{ $t('疑似对应模板（仅请求侧强特征匹配，通用弱特征已过滤，响应未验证）') }}</span>
         </div>
         <div v-for="(f, i) in risk.signature" :key="'g' + i" class="risk-line">
           <n-tag size="small" :type="sevType(f.severity)" :bordered="false">
@@ -196,12 +196,12 @@
             size="tiny"
             :bordered="false"
             class="rule-tag rule-link"
-            title="点击查看检测规则"
+            :title="$t('点击查看检测规则')"
             @click="openRule(f)"
           >
-            规则 {{ f.template_id }}
+            {{ $t('规则') }} {{ f.template_id }}
           </n-tag>
-          <span class="risk-line-sub">命中特征: {{ sigLiteralText(f) }}</span>
+          <span class="risk-line-sub">{{ $t('命中特征:') }} {{ sigLiteralText(f) }}</span>
         </div>
       </div>
     </n-card>
@@ -212,7 +212,7 @@
       :bordered="false"
       class="proCard"
       size="small"
-      title="请求/响应对"
+      :title="$t('请求/响应对')"
     >
       <n-data-table
         size="small"
@@ -223,23 +223,23 @@
         :row-class-name="streamRowClass"
         :pagination="{ pageSize: 10 }"
       />
-      <div class="table-hint">点击某一行，可在下方「详细数据」中查看该请求/响应的完整解析</div>
+      <div class="table-hint">{{ $t('点击某一行，可在下方「详细数据」中查看该请求/响应的完整解析') }}</div>
     </n-card>
 
     <!-- 参数解析 -->
-    <n-card v-if="parsed" :bordered="false" class="proCard" size="small" title="参数解析">
+    <n-card v-if="parsed" :bordered="false" class="proCard" size="small" :title="$t('参数解析')">
       <n-data-table
         v-if="paramRows.length"
         size="small"
-        :columns="paramColumns"
+        :columns="paramColumns()"
         :data="paramRows"
         :pagination="{ pageSize: 15 }"
       />
-      <n-empty v-else description="未解析到请求参数" style="padding: 24px 0" />
+      <n-empty v-else :description="$t('未解析到请求参数')" style="padding: 24px 0" />
     </n-card>
 
     <!-- 详细数据：按请求/响应对可视化展示 -->
-    <n-card v-if="details.length" :bordered="false" class="proCard" size="small" title="详细数据">
+    <n-card v-if="details.length" :bordered="false" class="proCard" size="small" :title="$t('详细数据')">
       <n-tabs
         v-if="details.length > 1"
         v-model:value="activeDetailIdx"
@@ -256,7 +256,7 @@
         <n-grid cols="1 l:2" responsive="screen" :x-gap="18" :y-gap="14">
           <!-- 请求 -->
           <n-gi>
-            <div class="det-title">请求</div>
+            <div class="det-title">{{ $t('请求') }}</div>
             <n-descriptions
               bordered
               size="small"
@@ -264,52 +264,52 @@
               label-placement="left"
               class="det-desc"
             >
-              <n-descriptions-item label="请求行">
+              <n-descriptions-item :label="$t('请求行')">
                 <span class="mono">{{ reqLine(currentDetail) }}</span>
               </n-descriptions-item>
               <n-descriptions-item label="Host">{{ currentDetail.host || '-' }}</n-descriptions-item>
-              <n-descriptions-item label="URL 类型">
+              <n-descriptions-item :label="$t('URL 类型')">
                 <n-tag size="small" type="success" :bordered="false">
-                  {{ currentDetail.req_url_type || '未知' }}
+                  {{ currentDetail.req_url_type || $t('未知') }}
                 </n-tag>
               </n-descriptions-item>
               <n-descriptions-item label="Content-Type">
                 <n-tag size="small" type="success" :bordered="false">
-                  {{ currentDetail.req_content_type || '未知' }}
+                  {{ currentDetail.req_content_type || $t('未知') }}
                 </n-tag>
               </n-descriptions-item>
-              <n-descriptions-item label="请求体类型">
+              <n-descriptions-item :label="$t('请求体类型')">
                 <n-tag size="small" type="success" :bordered="false">
-                  {{ currentDetail.req_body_type || '未知' }}
+                  {{ currentDetail.req_body_type || $t('未知') }}
                 </n-tag>
               </n-descriptions-item>
-              <n-descriptions-item label="UA 识别">
+              <n-descriptions-item :label="$t('UA 识别')">
                 <n-tag
                   size="small"
                   :type="uaTagType(currentDetail.req_ua_type)"
                   :bordered="false"
                 >
-                  {{ currentDetail.req_ua_type || '未知' }}
+                  {{ currentDetail.req_ua_type || $t('未知') }}
                 </n-tag>
               </n-descriptions-item>
             </n-descriptions>
-            <div class="det-sub">请求头 · {{ (currentDetail.req_headers || []).length }}</div>
+            <div class="det-sub">{{ $t('请求头') }} · {{ (currentDetail.req_headers || []).length }}</div>
             <n-data-table
               v-if="(currentDetail.req_headers || []).length"
               size="small"
-              :columns="headerColumns"
+              :columns="headerColumns()"
               :data="currentDetail.req_headers"
               :pagination="false"
               :max-height="240"
             />
-            <div v-else class="det-none">无</div>
-            <div class="det-sub">请求体</div>
+            <div v-else class="det-none">{{ $t('无') }}</div>
+            <div class="det-sub">{{ $t('请求体') }}</div>
             <pre class="body-view">{{ prettyBody(currentDetail.req_body) }}</pre>
           </n-gi>
 
           <!-- 响应 -->
           <n-gi>
-            <div class="det-title">响应</div>
+            <div class="det-title">{{ $t('响应') }}</div>
             <template v-if="currentDetail.has_resp">
               <n-descriptions
                 bordered
@@ -318,7 +318,7 @@
                 label-placement="left"
                 class="det-desc"
               >
-                <n-descriptions-item label="状态行">
+                <n-descriptions-item :label="$t('状态行')">
                   <span class="mono">{{ respLine(currentDetail) }}</span>
                   <n-tag
                     size="small"
@@ -331,34 +331,34 @@
                 </n-descriptions-item>
                 <n-descriptions-item label="Content-Type">
                   <n-tag size="small" type="success" :bordered="false">
-                    {{ currentDetail.res_content_type || '未知' }}
+                    {{ currentDetail.res_content_type || $t('未知') }}
                   </n-tag>
                 </n-descriptions-item>
-                <n-descriptions-item label="响应体类型">
+                <n-descriptions-item :label="$t('响应体类型')">
                   <n-tag size="small" type="success" :bordered="false">
-                    {{ currentDetail.res_body_type || '未知' }}
+                    {{ currentDetail.res_body_type || $t('未知') }}
                   </n-tag>
                 </n-descriptions-item>
               </n-descriptions>
-              <div class="det-sub">响应头 · {{ (currentDetail.resp_headers || []).length }}</div>
+              <div class="det-sub">{{ $t('响应头') }} · {{ (currentDetail.resp_headers || []).length }}</div>
               <n-data-table
                 v-if="(currentDetail.resp_headers || []).length"
                 size="small"
-                :columns="headerColumns"
+                :columns="headerColumns()"
                 :data="currentDetail.resp_headers"
                 :pagination="false"
                 :max-height="240"
               />
-              <div v-else class="det-none">无</div>
-              <div class="det-sub">响应体</div>
+              <div v-else class="det-none">{{ $t('无') }}</div>
+              <div class="det-sub">{{ $t('响应体') }}</div>
               <pre class="body-view">{{ prettyBody(currentDetail.resp_body) }}</pre>
             </template>
-            <n-empty v-else description="无响应数据" style="padding: 40px 0" />
+            <n-empty v-else :description="$t('无响应数据')" style="padding: 40px 0" />
           </n-gi>
         </n-grid>
 
         <n-collapse class="det-raw">
-          <n-collapse-item title="原始解析数据（JSON）" name="raw">
+          <n-collapse-item :title="$t('原始解析数据（JSON）')" name="raw">
             <pre class="body-view">{{ JSON.stringify(currentDetail.parsed, null, 2) }}</pre>
           </n-collapse-item>
         </n-collapse>
@@ -370,39 +370,38 @@
       v-model:show="showGenModal"
       :show-icon="false"
       preset="dialog"
-      title="合成流量包(.pcap)"
+      :title="$t('合成流量包(.pcap)')"
       :style="{ width: '560px' }"
     >
       <n-form label-placement="left" :label-width="90" class="py-4">
-        <n-form-item label="源IP">
-          <n-input placeholder="默认 192.168.1.100" v-model:value="genParams.src_ip" />
+        <n-form-item :label="$t('源IP')">
+          <n-input :placeholder="$t('默认') + ' 192.168.1.100'" v-model:value="genParams.src_ip" />
         </n-form-item>
-        <n-form-item label="目标IP">
-          <n-input placeholder="默认 192.168.1.200" v-model:value="genParams.dst_ip" />
+        <n-form-item :label="$t('目标IP')">
+          <n-input :placeholder="$t('默认') + ' 192.168.1.200'" v-model:value="genParams.dst_ip" />
         </n-form-item>
-        <n-form-item label="目标端口">
+        <n-form-item :label="$t('目标端口')">
           <n-input-number
             :min="1"
             :max="65535"
-            placeholder="默认 80"
+            :placeholder="$t('默认') + ' 80'"
             v-model:value="genParams.dst_port"
             style="width: 100%"
           />
         </n-form-item>
-        <n-form-item label="文件名">
-          <n-input placeholder="默认 btab_http_session" v-model:value="genParams.filename">
+        <n-form-item :label="$t('文件名')">
+          <n-input :placeholder="$t('默认') + ' btab_http_session'" v-model:value="genParams.filename">
             <template #suffix>.pcap</template>
           </n-input>
         </n-form-item>
       </n-form>
       <n-alert :show-icon="false" type="info" style="font-size: 12px">
-        使用上方请求/响应内容合成包含 TCP 三次握手、数据传输与挥手的完整会话 pcap 文件，可直接用
-        Wireshark 打开。httpstream 多会话输入时取第一对会话生成。
+        {{ $t('使用上方请求/响应内容合成包含 TCP 三次握手、数据传输与挥手的完整会话 pcap 文件，可直接用 Wireshark 打开。httpstream 多会话输入时取第一对会话生成。') }}
       </n-alert>
       <template #action>
         <n-space>
-          <n-button @click="() => (showGenModal = false)">取消</n-button>
-          <n-button type="info" :loading="genBtnLoading" @click="doGenPcap">生成并下载</n-button>
+          <n-button @click="() => (showGenModal = false)">{{ $t('取消') }}</n-button>
+          <n-button type="info" :loading="genBtnLoading" @click="doGenPcap">{{ $t('生成并下载') }}</n-button>
         </n-space>
       </template>
     </n-modal>
@@ -413,7 +412,7 @@
       :show-icon="false"
       preset="card"
       :style="{ width: '860px' }"
-      :title="ruleView.name || ruleView.title || '检测规则'"
+      :title="ruleView.name || ruleView.title || $t('检测规则')"
     >
       <n-space align="center" :size="8" style="margin-bottom: 10px" :wrap="true">
         <n-tag
@@ -434,24 +433,24 @@
           <div v-if="ruleYaml" class="yaml-view" v-html="ruleYamlHtml"></div>
           <n-empty
             v-else-if="!ruleLoading"
-            description="未找到规则原文（模板可能已删除或不在规则库中）"
+            :description="$t('未找到规则原文（模板可能已删除或不在规则库中）')"
             style="padding: 24px 0"
           />
         </n-spin>
         <div class="table-hint">
-          请求符合规则的请求定义且响应命中 matchers 时判定攻击成功；仅请求特征命中列为疑似
+          {{ $t('请求符合规则的请求定义且响应命中 matchers 时判定攻击成功；仅请求特征命中列为疑似') }}
         </div>
       </template>
       <template v-else>
         <n-descriptions bordered size="small" :column="1" label-placement="left">
-          <n-descriptions-item label="检测引擎">{{ ruleView.engine || '-' }}</n-descriptions-item>
-          <n-descriptions-item label="命中特征">
+          <n-descriptions-item :label="$t('检测引擎')">{{ ruleView.engine || '-' }}</n-descriptions-item>
+          <n-descriptions-item :label="$t('命中特征')">
             {{ ruleView.rule || ruleView.type || '-' }}
           </n-descriptions-item>
-          <n-descriptions-item v-if="ruleView.detail" label="判定说明">
+          <n-descriptions-item v-if="ruleView.detail" :label="$t('判定说明')">
             {{ ruleView.detail }}
           </n-descriptions-item>
-          <n-descriptions-item v-if="ruleDescText" label="规则原理">
+          <n-descriptions-item v-if="ruleDescText" :label="$t('规则原理')">
             {{ ruleDescText }}
           </n-descriptions-item>
         </n-descriptions>
@@ -459,9 +458,9 @@
       <template #footer>
         <n-space justify="end">
           <n-button v-if="isNucleiRule" type="primary" size="small" @click="gotoTemplate">
-            在规则库中查看
+            {{ $t('在规则库中查看') }}
           </n-button>
-          <n-button size="small" @click="showRuleModal = false">关闭</n-button>
+          <n-button size="small" @click="showRuleModal = false">{{ $t('关闭') }}</n-button>
         </n-space>
       </template>
     </n-modal>
@@ -476,6 +475,7 @@
   import { getVulnTemplateContent } from '@/api/engine/vuln';
   import { highlightYaml } from '@/views/engine/vuln/yaml';
   import { paramColumns, headerColumns } from './columns';
+  import { t } from '@/locales';
 
   const formBtnLoading = ref(false);
   const formRef: any = ref(null);
@@ -494,18 +494,18 @@
   const genBtnLoading = ref(false);
   const genParams = reactive({ src_ip: '', dst_ip: '', dst_port: 80, filename: '' });
 
-  const streamColumns = [
+  const streamColumns = computed(() => [
     { title: '#', key: 'index', width: 48 },
-    { title: '方法', key: 'method', width: 76 },
+    { title: t('方法'), key: 'method', width: 76 },
     { title: 'URI', key: 'uri' },
     { title: 'Host', key: 'host', width: 170 },
     {
-      title: '状态码',
+      title: t('状态码'),
       key: 'status',
       width: 80,
-      render: (row) => (row.has_resp ? row.status : '无响应'),
+      render: (row) => (row.has_resp ? row.status : t('无响应')),
     },
-  ];
+  ]);
 
   const textValue = reactive({ req_data: '', res_data: '' });
 
@@ -522,19 +522,21 @@
   const isNucleiRule = computed(() => !!(ruleView.value.template || ruleView.value.template_id));
 
   // 内置引擎规则说明（本地引擎规则内置于代码，无模板原文可看）
-  const ruleDescMap: Record<string, string> = {
-    webshell:
-      '对请求 URI 与 Body 做多级解码还原（base64 / hex / gzinflate / 异或等），还原结果命中内置 webshell 特征规则库并累计评分判定。',
-    bash: '对载荷做反混淆与规范化后，匹配内置 bash/shell 命令、反弹 shell 等特征规则。',
-    log4j2: '解析 ${jndi:...} 等 lookup 表达式，协议为 ldap/rmi/dns 等可利用类型即判定为 JNDI 注入。',
-    sqli: '基于 libinjection 的 SQL 词法指纹检测。',
-    xss: '基于 libinjection 的 XSS 词法检测。',
-    'webshell-behinder':
-      '冰蝎 webshell：提取前置会话协商的 16 位密钥（或内置默认密钥），对后续加密请求/响应做 AES-128-ECB（含 base64、xor 变种）解密还原，能解出有效载荷即确认通信信道。',
-    'webshell-form':
-      '口令型 webshell（蚁剑/菜刀/一句话）：表单参数中携带可执行代码，其余参数经 base64 解码还原为实际命令。',
-  };
-  const ruleDescText = computed(() => ruleDescMap[ruleView.value.type] || '');
+  const ruleDescText = computed(() => {
+    const ruleDescMap: Record<string, string> = {
+      webshell:
+        t('对请求 URI 与 Body 做多级解码还原（base64 / hex / gzinflate / 异或等），还原结果命中内置 webshell 特征规则库并累计评分判定。'),
+      bash: t('对载荷做反混淆与规范化后，匹配内置 bash/shell 命令、反弹 shell 等特征规则。'),
+      log4j2: t('解析 ${jndi:...} 等 lookup 表达式，协议为 ldap/rmi/dns 等可利用类型即判定为 JNDI 注入。'),
+      sqli: t('基于 libinjection 的 SQL 词法指纹检测。'),
+      xss: t('基于 libinjection 的 XSS 词法检测。'),
+      'webshell-behinder':
+        t('冰蝎 webshell：提取前置会话协商的 16 位密钥（或内置默认密钥），对后续加密请求/响应做 AES-128-ECB（含 base64、xor 变种）解密还原，能解出有效载荷即确认通信信道。'),
+      'webshell-form':
+        t('口令型 webshell（蚁剑/菜刀/一句话）：表单参数中携带可执行代码，其余参数经 base64 解码还原为实际命令。'),
+    };
+    return ruleDescMap[ruleView.value.type] || '';
+  });
 
   function openRule(item: any) {
     ruleView.value = item;
@@ -613,10 +615,10 @@ Connection: close
 <!doctype html>
 <html lang="en"><body>Login Page</body></html>`;
 
-  const sampleOptions = [
-    { label: '请求 + 响应', key: 'pair' },
+  const sampleOptions = computed(() => [
+    { label: t('请求 + 响应'), key: 'pair' },
     { label: 'httpstream（log4j2）', key: 'stream' },
-  ];
+  ]);
 
   function fillSample(key: string) {
     if (key === 'stream') {
@@ -641,8 +643,8 @@ Connection: close
     return m[(s || '').toLowerCase()] || 'default';
   }
 
-  function uaTagType(t: string) {
-    if (!t || t === '未识别到漏扫工具') return 'default';
+  function uaTagType(v: string) {
+    if (!v || v === '未识别到漏扫工具' || v === 'unrecognized scanner') return 'default';
     return 'error';
   }
 
@@ -655,7 +657,7 @@ Connection: close
   }
 
   function statusText(status: number) {
-    const m: Record<number, string> = { 200: '正常', 301: '跳转', 302: '跳转', 404: '不存在', 403: '禁止访问', 401: '未授权', 500: '服务器错误' };
+    const m: Record<number, string> = { 200: t('正常'), 301: t('跳转'), 302: t('跳转'), 404: t('不存在'), 403: t('禁止访问'), 401: t('未授权'), 500: t('服务器错误') };
     return m[status] || '';
   }
 
@@ -673,7 +675,7 @@ Connection: close
   }
 
   function prettyBody(body: string) {
-    if (!body) return '(空)';
+    if (!body) return t('(空)');
     const t = body.trim();
     if (t.startsWith('{') || t.startsWith('[')) {
       try {
@@ -698,7 +700,7 @@ Connection: close
   function textSubmit(e?: Event) {
     e?.preventDefault();
     if (!textValue.req_data && !textValue.res_data) {
-      message.error('请填写请求或响应内容');
+      message.error(t('请填写请求或响应内容'));
       return;
     }
     formBtnLoading.value = true;
@@ -716,13 +718,13 @@ Connection: close
           activeDetailIdx.value = details.value[0].index;
         }
       })
-      .catch(() => message.error('解析请求失败'))
+      .catch(() => message.error(t('解析请求失败')))
       .finally(() => (formBtnLoading.value = false));
   }
 
   function openGenModal() {
     if (!textValue.req_data && !textValue.res_data) {
-      message.error('请先填写请求或响应内容');
+      message.error(t('请先填写请求或响应内容'));
       return;
     }
     showGenModal.value = true;
@@ -745,10 +747,10 @@ Connection: close
         a.download = name;
         a.click();
         URL.revokeObjectURL(a.href);
-        message.success('pcap 已生成并下载');
+        message.success(t('pcap 已生成并下载'));
         showGenModal.value = false;
       })
-      .catch(() => message.error('生成失败'))
+      .catch(() => message.error(t('生成失败')))
       .finally(() => (genBtnLoading.value = false));
   }
 

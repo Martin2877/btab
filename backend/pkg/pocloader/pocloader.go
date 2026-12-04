@@ -1,6 +1,7 @@
 package pocloader
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"context"
 	"errors"
 	"log"
@@ -69,7 +70,7 @@ func (ins *PocLoader) Load(customTemplatePath string) error {
 	}
 	if len(ne.GetTemplates()) == 0 {
 		ne.Close()
-		return errors.New("没有可用的 nuclei 模板")
+		return errors.New(i18n.T("没有可用的 nuclei 模板"))
 	}
 	ins.NucleiEngine = ne
 	return nil

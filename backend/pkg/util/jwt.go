@@ -1,6 +1,7 @@
 package util
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"errors"
 	"github.com/dgrijalva/jwt-go"
 	"strings"
@@ -39,7 +40,7 @@ func ParseToken(authHeader string) (*Claims, error) {
 	// 按空格分割
 	parts := strings.SplitN(authHeader, " ", 2)
 	if !(len(parts) == 2 && parts[0] == "JWT") {
-		return nil, errors.New("请求头中auth格式不正确")
+		return nil, errors.New(i18n.T("请求头中auth格式不正确"))
 	}
 	token := parts[1]
 	tokenClaims, err := jwt.ParseWithClaims(token, &Claims{}, func(token *jwt.Token) (interface{}, error) {

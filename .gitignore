@@ -198,3 +198,5 @@ test/
 *.exe
 
 backend/btab_*
+
+/docs/temp/

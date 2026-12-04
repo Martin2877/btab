@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
+
 	"github.com/Martin2877/blue-team-box/engine/local/webshell"
 	"github.com/Martin2877/blue-team-box/engine/nuclei"
 )
@@ -80,8 +82,8 @@ func detectFormShell(g []*nuclei.Exchange) *Finding {
 			f.Frames = append(f.Frames, h.ex.RespFrame)
 		}
 	}
-	f.Title = "一句话 webshell 连接（口令型，蚁剑/菜刀类）"
-	f.Detail = fmt.Sprintf("口令参数 %q 在 %d 个请求中携带可执行代码，其余参数经 base64 解码为实际命令", bestKey, len(hs))
+	f.Title = i18n.T("一句话 webshell 连接（口令型，蚁剑/菜刀类）")
+	f.Detail = fmt.Sprintf(i18n.T("口令参数 %q 在 %d 个请求中携带可执行代码，其余参数经 base64 解码为实际命令"), bestKey, len(hs))
 	sort.Ints(f.Frames)
 	return f
 }

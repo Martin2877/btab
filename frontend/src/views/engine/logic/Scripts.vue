@@ -9,9 +9,9 @@
       accept=".js"
     >
       <n-upload-dragger>
-        <n-text style="font-size: 13px">点击或拖动 .js 脚本文件到此处上传</n-text>
+        <n-text style="font-size: 13px">{{ $t('点击或拖动 .js 脚本文件到此处上传') }}</n-text>
         <n-p depth="3" style="margin: 2px 0 0 0; font-size: 12px">
-          脚本保存到用户目录（文件名即脚本 ID），与内置脚本同名时覆盖内置版本
+          {{ $t('脚本保存到用户目录（文件名即脚本 ID），与内置脚本同名时覆盖内置版本') }}
         </n-p>
       </n-upload-dragger>
     </n-upload>
@@ -19,7 +19,7 @@
     <n-space style="margin: 12px 0" align="center">
       <n-input
         v-model:value="q.search"
-        placeholder="搜索 ID/名称/描述/作者"
+        :placeholder="$t('搜索 ID/名称/描述/作者')"
         clearable
         style="width: 240px"
         @keyup.enter="reload()"
@@ -27,7 +27,7 @@
       <n-select
         v-model:value="q.type"
         :options="typeOptions"
-        placeholder="类型"
+        :placeholder="$t('类型')"
         clearable
         style="width: 120px"
         @update:value="reload()"
@@ -35,7 +35,7 @@
       <n-select
         v-model:value="q.origin"
         :options="originOptions"
-        placeholder="来源"
+        :placeholder="$t('来源')"
         clearable
         style="width: 110px"
         @update:value="reload()"
@@ -43,13 +43,13 @@
       <n-select
         v-model:value="q.disabled"
         :options="disabledOptions"
-        placeholder="启用状态"
+        :placeholder="$t('启用状态')"
         clearable
         style="width: 110px"
         @update:value="reload()"
       />
-      <n-button type="primary" @click="reload()">查询</n-button>
-      <n-button @click="openNew">新建脚本</n-button>
+      <n-button type="primary" @click="reload()">{{ $t('查询') }}</n-button>
+      <n-button @click="openNew">{{ $t('新建脚本') }}</n-button>
     </n-space>
 
     <n-data-table
@@ -68,7 +68,7 @@
       :show-icon="false"
       preset="card"
       :style="{ width: '960px' }"
-      :title="cur.name && cur.name !== cur.id ? `${cur.name}（${cur.id}）` : cur.id || '新建脚本'"
+      :title="cur.name && cur.name !== cur.id ? `${cur.name}（${cur.id}）` : cur.id || $t('新建脚本')"
     >
       <n-space v-if="cur.id" align="center" :size="8" style="margin-bottom: 10px">
         <n-tag :bordered="false" type="info">{{ cur.id }}.js</n-tag>
@@ -76,23 +76,23 @@
         <n-tag v-if="cur.phase" size="small" type="info" :bordered="false">{{ cur.phase }}</n-tag>
         <n-tag v-if="cur.author" size="small" :bordered="false">{{ cur.author }}</n-tag>
         <n-tag v-if="cur.overridden" size="small" type="warning" :bordered="false"
-          >自定义·覆盖内置</n-tag
+          >{{ $t('自定义·覆盖内置') }}</n-tag
         >
-        <n-tag v-else-if="cur.custom" size="small" type="success" :bordered="false">自定义</n-tag>
-        <n-tag v-else size="small" :bordered="false">内置</n-tag>
+        <n-tag v-else-if="cur.custom" size="small" type="success" :bordered="false">{{ $t('自定义') }}</n-tag>
+        <n-tag v-else size="small" :bordered="false">{{ $t('内置') }}</n-tag>
       </n-space>
       <n-input
         v-if="!cur.id"
         v-model:value="newId"
-        placeholder="脚本 ID（即文件名，字母数字、_、-），如 my_check"
+        :placeholder="$t('脚本 ID（即文件名，字母数字、_、-），如 my_check')"
         style="margin-bottom: 6px"
       />
       <div v-if="!cur.id" class="guide-tip">
-        不熟悉脚本接口约定？
-        <a class="guide-link" @click="goGuide">查看脚本开发指南</a>
+        {{ $t('不熟悉脚本接口约定？') }}
+        <a class="guide-link" @click="goGuide">{{ $t('查看脚本开发指南') }}</a>
       </div>
       <n-alert v-if="cur.error" type="error" :show-icon="false" style="margin-bottom: 10px"
-        >编译失败：{{ cur.error }}</n-alert
+        >{{ $t('编译失败：') }}{{ cur.error }}</n-alert
       >
       <n-alert
         v-if="editing && cur.builtin && !cur.custom"
@@ -100,7 +100,7 @@
         :show-icon="false"
         style="margin-bottom: 10px"
       >
-        内置脚本不可直接修改，保存后将写入用户目录形成同名自定义版本覆盖内置版本。
+        {{ $t('内置脚本不可直接修改，保存后将写入用户目录形成同名自定义版本覆盖内置版本。') }}
       </n-alert>
       <div v-if="!editing" class="js-view" v-html="jsHtml"></div>
       <Codemirror
@@ -109,7 +109,7 @@
         :options="cmOptions"
         border
         :height="440"
-        placeholder="// 在此编写检测脚本"
+        :placeholder="'// ' + $t('在此编写检测脚本')"
       />
       <n-alert
         v-if="check"
@@ -118,7 +118,7 @@
         style="margin-top: 10px"
       >
         <template v-if="check.ok">
-          校验通过<template v-if="check.meta"
+          {{ $t('校验通过') }}<template v-if="check.meta"
             >。INFO：{{ check.meta.name
             }}<template v-if="check.meta.desc"> — {{ check.meta.desc }}</template></template
           >
@@ -127,11 +127,11 @@
       </n-alert>
       <template #footer>
         <n-space justify="end">
-          <n-button v-if="cur.id" @click="emit('debug', cur.id)">去调试</n-button>
-          <n-button v-if="!editing" @click="editing = true">编辑</n-button>
+          <n-button v-if="cur.id" @click="emit('debug', cur.id)">{{ $t('去调试') }}</n-button>
+          <n-button v-if="!editing" @click="editing = true">{{ $t('编辑') }}</n-button>
           <template v-else>
-            <n-button :loading="checking" @click="doValidate">校验</n-button>
-            <n-button type="primary" :loading="saving" @click="doSave">保存</n-button>
+            <n-button :loading="checking" @click="doValidate">{{ $t('校验') }}</n-button>
+            <n-button type="primary" :loading="saving" @click="doSave">{{ $t('保存') }}</n-button>
           </template>
         </n-space>
       </template>
@@ -164,6 +164,7 @@
     getLogicOverview,
   } from '@/api/engine/logic';
   import { highlightJs, SCRIPT_TEMPLATE } from './js';
+  import { t } from '@/locales';
 
   const emit = defineEmits<{
     (e: 'debug', id: string): void;
@@ -185,21 +186,21 @@
   const total = ref(0);
   const loading = ref(false);
   const typeOptions = ref<any[]>([]);
-  const originOptions = [
-    { label: '内置', value: 'builtin' },
-    { label: '自定义', value: 'custom' },
-  ];
-  const disabledOptions = [
-    { label: '启用', value: '0' },
-    { label: '停用', value: '1' },
-  ];
+  const originOptions = computed(() => [
+    { label: t('内置'), value: 'builtin' },
+    { label: t('自定义'), value: 'custom' },
+  ]);
+  const disabledOptions = computed(() => [
+    { label: t('启用'), value: '0' },
+    { label: t('停用'), value: '1' },
+  ]);
   const pagination = reactive({
     page: 1,
     pageSize: 20,
     itemCount: 0,
     showSizePicker: true,
     pageSizes: [10, 20, 50, 100],
-    prefix: ({ itemCount }) => `共 ${itemCount} 条`,
+    prefix: ({ itemCount }) => t('共 {n} 条', { n: itemCount }),
     onUpdatePage: (p: number) => {
       pagination.page = p;
       load();
@@ -249,14 +250,14 @@
 
   const sourceTag = (r: any) =>
     r.overridden
-      ? h(NTag, { type: 'warning', size: 'small', bordered: false }, () => '自定义·覆盖内置')
+      ? h(NTag, { type: 'warning', size: 'small', bordered: false }, () => t('自定义·覆盖内置'))
       : r.custom
-      ? h(NTag, { type: 'success', size: 'small', bordered: false }, () => '自定义')
-      : h(NTag, { size: 'small', bordered: false }, () => '内置');
+      ? h(NTag, { type: 'success', size: 'small', bordered: false }, () => t('自定义'))
+      : h(NTag, { size: 'small', bordered: false }, () => t('内置'));
 
   const columns = computed<any[]>(() => [
     {
-      title: '脚本',
+      title: t('脚本'),
       key: 'id',
       width: 240,
       ellipsis: { tooltip: true },
@@ -266,24 +267,24 @@
           h('div', { style: 'font-size:12px;color:#999' }, r.id + '.js'),
         ]),
     },
-    { title: '描述', key: 'desc', ellipsis: { tooltip: true } },
+    { title: t('描述'), key: 'desc', ellipsis: { tooltip: true } },
     {
-      title: '类型',
+      title: t('类型'),
       key: 'type',
       width: 90,
       render: (r) => (r.type ? h(NTag, { size: 'small', bordered: false }, () => r.type) : '-'),
     },
     {
-      title: '阶段',
+      title: t('阶段'),
       key: 'phase',
       width: 110,
       render: (r) =>
         r.phase ? h(NTag, { type: 'info', size: 'small', bordered: false }, () => r.phase) : '-',
     },
-    { title: '作者', key: 'author', width: 100, ellipsis: { tooltip: true } },
-    { title: '来源', key: 'source', width: 130, render: sourceTag },
+    { title: t('作者'), key: 'author', width: 100, ellipsis: { tooltip: true } },
+    { title: t('来源'), key: 'source', width: 130, render: sourceTag },
     {
-      title: '启用',
+      title: t('启用'),
       key: 'disabled',
       width: 70,
       render: (r) =>
@@ -295,18 +296,18 @@
         }),
     },
     {
-      title: '状态',
+      title: t('状态'),
       key: 'status',
       width: 90,
       render: (r) =>
         r.disabled
-          ? h(NTag, { size: 'small', bordered: false }, () => '已停用')
+          ? h(NTag, { size: 'small', bordered: false }, () => t('已停用'))
           : r.error
-          ? h(NTag, { type: 'error', size: 'small', bordered: false }, () => '编译失败')
-          : h(NTag, { type: 'success', size: 'small', bordered: false }, () => '正常'),
+          ? h(NTag, { type: 'error', size: 'small', bordered: false }, () => t('编译失败'))
+          : h(NTag, { type: 'success', size: 'small', bordered: false }, () => t('正常')),
     },
     {
-      title: '操作',
+      title: t('操作'),
       key: 'action',
       width: 130,
       fixed: 'right',
@@ -315,18 +316,18 @@
           h(
             NButton,
             { size: 'tiny', text: true, type: 'primary', onClick: () => openView(r) },
-            () => '查看'
+            () => t('查看')
           ),
           h(
             NButton,
             { size: 'tiny', text: true, type: 'primary', onClick: () => emit('debug', r.id) },
-            () => '调试'
+            () => t('调试')
           ),
           r.custom
             ? h(
                 NButton,
                 { size: 'tiny', text: true, type: 'error', onClick: () => del(r) },
-                () => '删除'
+                () => t('删除')
               )
             : null,
         ]),
@@ -340,7 +341,7 @@
     setLogicScriptEnabled({ id: r.id, enable: v })
       .then((res: any) => {
         r.disabled = !v;
-        message.success(typeof res === 'string' ? res : v ? '已启用' : '已停用');
+        message.success(typeof res === 'string' ? res : v ? t('已启用') : t('已停用'));
       })
       .catch(() => load())
       .finally(() => (toggling.value = ''));
@@ -348,15 +349,15 @@
 
   function del(r: any) {
     dialog.warning({
-      title: '删除脚本',
+      title: t('删除脚本'),
       content: r.overridden
-        ? `确认删除自定义脚本 ${r.id}.js？删除后恢复为内置版本。`
-        : `确认删除自定义脚本 ${r.id}.js？`,
-      positiveText: '删除',
-      negativeText: '取消',
+        ? t('确认删除自定义脚本 {id}.js？删除后恢复为内置版本。', { id: r.id })
+        : t('确认删除自定义脚本 {id}.js？', { id: r.id }),
+      positiveText: t('删除'),
+      negativeText: t('取消'),
       onPositiveClick: () =>
         delLogicScript({ id: r.id }).then((res: any) => {
-          message.success(typeof res === 'string' ? res : '已删除');
+          message.success(typeof res === 'string' ? res : t('已删除'));
           load();
         }),
     });
@@ -369,10 +370,10 @@
       .then((r: any) => {
         if (r?.ok === false) {
           message.warning(
-            r.message ? `${r.message}，但脚本编译失败：${r.error}` : '已导入，但脚本编译失败'
+            r.message ? t('{msg}，但脚本编译失败：{err}', { msg: r.message, err: r.error }) : t('已导入，但脚本编译失败')
           );
         } else {
-          message.success(r?.message || '上传成功');
+          message.success(r?.message || t('上传成功'));
         }
         onFinish();
         load();
@@ -430,8 +431,8 @@
     saveLogicScript({ id, content: content.value })
       .then((r) => {
         check.value = r;
-        if (r.ok) message.success('已保存');
-        else message.warning('已保存，但脚本编译失败，不会生效');
+        if (r.ok) message.success(t('已保存'));
+        else message.warning(t('已保存，但脚本编译失败，不会生效'));
         showView.value = false;
         load();
       })

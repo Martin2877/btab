@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
+
 	"github.com/Martin2877/blue-team-box/api/msg"
 	localbash "github.com/Martin2877/blue-team-box/engine/local/bash"
 	"github.com/Martin2877/blue-team-box/engine/local/btt"
@@ -42,21 +44,21 @@ type DetectResult struct {
 func DetectOnce(c *gin.Context) {
 	paJson := DetectReq{}
 	if err := c.ShouldBindJSON(&paJson); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	content := strings.TrimSpace(paJson.Payload)
 	if content == "" {
-		msg.ResultFailed(c, "无检测内容")
+		msg.ResultFailed(c, i18n.T("无检测内容"))
 		return
 	}
 
 	res := DetectContent(content)
 	code := 40400
-	message := "未识别出攻击类别"
+	message := i18n.T("未识别出攻击类别")
 	if res.Found {
 		code = 20000
-		message = "识别为 " + res.Title
+		message = i18n.T("识别为 ") + i18n.T(res.Title)
 	}
 	msg.ResultSuccess(c, msg.JsonResponse{
 		Code:    code,
@@ -86,11 +88,11 @@ func DetectContent(content string) DetectResult {
 
 	// log4j2：JNDI lookup 解析
 	lookups, danger := btt.ParseLog4j2(content)
-	log4j2Result := "未检测到 lookup 表达式"
+	log4j2Result := i18n.T("未检测到 lookup 表达式")
 	if len(lookups) > 0 {
-		log4j2Result = "解析到 lookup 表达式"
+		log4j2Result = i18n.T("解析到 lookup 表达式")
 		if danger {
-			log4j2Result = "检测到 JNDI 注入风险"
+			log4j2Result = i18n.T("检测到 JNDI 注入风险")
 		}
 	}
 	items = append(items, DetectItem{
@@ -101,7 +103,7 @@ func DetectContent(content string) DetectResult {
 	// sqli：libinjection
 	sqliJ, _ := (&localsqli.Sqli{}).SubmitOnce(content)
 	sqliFound := sqliJ != nil && sqliJ.Code == 20000
-	var sqliResult interface{} = "未发现SQL注入"
+	var sqliResult interface{} = i18n.T("未发现SQL注入")
 	if sqliJ != nil {
 		sqliResult = sqliJ.Result
 	}
@@ -113,7 +115,7 @@ func DetectContent(content string) DetectResult {
 	// xss：libinjection
 	xssJ, _ := (&localxss.XSS{}).SubmitOnce(content)
 	xssFound := xssJ != nil && xssJ.Code == 20000
-	var xssResult interface{} = "未发现 XSS"
+	var xssResult interface{} = i18n.T("未发现 XSS")
 	if xssJ != nil {
 		xssResult = xssJ.Result
 	}
@@ -136,10 +138,10 @@ func DetectContent(content string) DetectResult {
 				bestHit = &hits[0]
 			}
 			score := 0
-			var nres interface{} = "未匹配到 nuclei 模板特征"
+			var nres interface{} = i18n.T("未匹配到 nuclei 模板特征")
 			if bestHit != nil {
 				score = 4
-				nres = fmt.Sprintf("与 %d 个模板的攻击特征匹配: %s", len(hits), strings.Join(names, "; "))
+				nres = fmt.Sprintf(i18n.T("与 %d 个模板的攻击特征匹配: %s"), len(hits), strings.Join(names, "; "))
 			}
 			items = append(items, DetectItem{
 				Type: "nuclei", Title: "Nuclei规则特征",

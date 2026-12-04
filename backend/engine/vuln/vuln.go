@@ -3,6 +3,7 @@
 package vuln
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"archive/zip"
 	"bytes"
 	"encoding/json"
@@ -497,6 +498,6 @@ func ImportZip(data []byte, source string) ImportResult {
 		return res
 	}
 	Invalidate()
-	res.Message = fmt.Sprintf("新增模板 %d、更新 %d、跳过 %d，导入字典/资源 %d", res.Added, res.Updated, res.Skipped, res.Resources)
+	res.Message = fmt.Sprintf(i18n.T("新增模板 %d、更新 %d、跳过 %d，导入字典/资源 %d"), res.Added, res.Updated, res.Skipped, res.Resources)
 	return res
 }

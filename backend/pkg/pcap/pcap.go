@@ -1,6 +1,7 @@
 package pcap
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"bytes"
 	"context"
 	"errors"
@@ -136,7 +137,7 @@ func ResolveTsharkPath() (string, error) {
 	if c := TsharkCandidates(); len(c) > 0 {
 		return c[0], nil
 	}
-	return "", fmt.Errorf("未找到 tshark 可执行文件（当前配置 tsharkPath: %q），请安装 Wireshark 或在「系统设置」页面配置正确的 tshark 路径", cfg)
+	return "", fmt.Errorf(i18n.Tf("未找到 tshark 可执行文件（当前配置 tsharkPath: %q），请安装 Wireshark 或在「系统设置」页面配置正确的 tshark 路径", cfg))
 }
 
 // TsharkStatus 返回 tshark 配置与探测状态（供系统设置页面展示）
@@ -186,11 +187,11 @@ func (ins *Pcaper) Query(filter string) (rawMsg []byte, errByte []byte, err erro
 	rawMsg = stdout.Bytes()
 	errByte = stderr.Bytes()
 	if ctx.Err() == context.DeadlineExceeded {
-		err = fmt.Errorf("tshark 执行超时（%s）", tsharkTimeout())
+		err = fmt.Errorf(i18n.Tf("tshark 执行超时（%s）", tsharkTimeout()))
 		return
 	}
 	if err != nil {
-		err = fmt.Errorf("tshark 执行失败: %v, stderr: %s", err, strings.TrimSpace(string(errByte)))
+		err = fmt.Errorf(i18n.Tf("tshark 执行失败: %v, stderr: %s", err, strings.TrimSpace(string(errByte))))
 		return
 	}
 	return

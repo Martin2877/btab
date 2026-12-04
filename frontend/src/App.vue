@@ -26,6 +26,7 @@
   import { useRoute } from 'vue-router';
   import { useDesignSettingStore } from '@/store/modules/designSetting';
   import { lighten } from '@/utils/index';
+  import { initLocaleSync } from '@/locales/sync';
 
   const route = useRoute();
   const useLockscreen = useLockscreenStore();
@@ -80,6 +81,7 @@
 
   onMounted(() => {
     document.addEventListener('mousedown', timekeeping);
+    initLocaleSync();
   });
 
   onUnmounted(() => {

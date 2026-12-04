@@ -76,7 +76,7 @@
 
 ![payload detection](./docs/screenshots/risk-payload.png)
 
-- Detection engines (vulnerability engine / behavior engine)
+- Detection engines (vulnerability engine / behavior engine / URL rule engine)
 
 ![vulnerability engine overview](./docs/screenshots/engine-vuln.png)
 
@@ -85,6 +85,8 @@
 ![behavior engine overview](./docs/screenshots/engine-logic.png)
 
 ![behavior detection scripts](./docs/screenshots/engine-logic-scripts.png)
+
+![url rule engine](./docs/screenshots/engine-urlrule.png)
 
 - Threat warehouse and auxiliary tools
 
@@ -129,6 +131,8 @@ pip install grpcio-tools
 
 Double-click to execute. After startup, visit the local port 8001: http://localhost:8001
 
+The UI opens on a login page — the default `admin` / `123456` is pre-filled, just click login (authentication is currently a placeholder; any credentials work).
+
 ### Command line usage
 
 ```shell
@@ -151,7 +155,64 @@ btab wf -t pcapcheck -f xxx.pcap
 btab wf -t pc -f xxx.pcap        # pc is an alias of pcapcheck
 ## SQL injection detection
 btab wf -t sqli -c "' and 1+1"
+
+# one-shot analysis: auto-detects input type (pcap / web log / payload text)
+btab analyze -f sample.pcap
+btab analyze -f access.log
+btab analyze -c "GET /a?id=1' OR '1'='1 HTTP/1.1"
+echo "payload" | btab analyze --stdin
+btab analyze -f x.pcap --methods flow,strategy   # restrict detection methods
+btab analyze -f x.pcap --json -o report.json     # JSON report to file
+
+# quick payload classification (webshell/bash/log4j2/sqli/xss/nuclei signature)
+btab detect -c "1' OR '1'='1"
+btab detect -c "..." -e sqli,xss                 # specific engines only
+
+# pcap analysis
+btab pcap flows x.pcap            # HTTP flow extraction + payload detection
+btab pcap detect x.pcap           # built-in JS behavior strategies
+btab pcap nuclei x.pcap           # enabled nuclei templates
+btab pcap session x.pcap          # cross-session correlation
+btab pcap strategies              # list strategies
+
+# payload decoding
+btab decode -e base64 "aGVsbG8="
+
+# engine DSL / workflow / task history
+btab engine -q "| jq |: filter .x |: content {...}"
+btab task list
+btab task show 1
+
+# agent capability manifest (commands/args/JSON contract/exit codes, one JSON)
+btab spec
+
+# detection benchmark: recall/precision/FPR/F1 on an external dataset file
+btab bench --dataset corpus/bench.jsonl        # baseline dataset shipped in repo
+btab bench --dataset ./corpus.jsonl -v         # .jsonl/.json/.csv, each sample has feature+label
+
+# interactive terminal UI (task list, new analysis, live progress, reports)
+btab tui
 ```
+
+Analysis tasks created by `analyze` are stored in the same database as the Web UI — results can be re-inspected via `btab task show`, `btab tui`, or the web interface. All CLI commands run against `config.yaml` in the current directory (the btab install directory).
+
+#### For agents / automation
+
+Every analysis command supports `--json` (clean stdout, diagnostics on stderr) with semantic exit codes (`0` ok · `1` error · `2` analysis failed · `3` risk detected). `btab spec` emits a machine-readable capability manifest for tool self-discovery, and `btab bench --dataset <file>` evaluates detection quality (recall/precision/FPR/F1) on a `.jsonl`/`.json`/`.csv` dataset (`bash backend/tools/fetch_corpus.sh ./corpus.jsonl` pulls and cleans PayloadsAllTheThings + SecLists into one). Flags must precede positional arguments.
+
+#### Language (i18n)
+
+The Web UI is bilingual too — Chinese by default, switchable to English via the language toggle in the top-right header.
+
+The CLI and TUI are bilingual — **English is the default**, Chinese is available:
+
+```bash
+btab --lang zh detect -c "1' OR '1'='1"   # global flag, before the subcommand
+BTAB_LANG=zh btab tui                      # environment variable
+# or set `language: zh` in config.yaml     # persistent setting
+```
+
+Precedence: `--lang` > `BTAB_LANG` > `config.yaml: language` > system locale (`LC_ALL`/`LANG`) > `en`. `--json` output stays machine-stable across languages (field names and type codes never change).
 
 ## Development and compilation instructions
 

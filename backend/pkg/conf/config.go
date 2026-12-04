@@ -1,6 +1,7 @@
 package conf
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"bytes"
 	"errors"
 	"fmt"
@@ -39,6 +40,7 @@ type GRPCConfig struct {
 }
 
 type Config struct {
+	Language          string            `mapstructure:"language"` // 界面/报告语言：en（默认）| zh
 	HttpConfig        HttpConfig        `mapstructure:"httpConfig"`
 	DbConfig          DbConfig          `mapstructure:"dbConfig"`
 	ServerConfig      ServerConfig      `mapstructure:"serverConfig"`
@@ -125,7 +127,7 @@ func Setup() {
 	//配置文件路径 当前文件夹 + config.yaml
 	configFile := path.Join(dir, "config.yaml")
 	configFilePath = configFile
-	fmt.Println(configFile)
+	log.Println("config file:", configFile)
 	// 检测配置文件是否存在
 	if !file.Exists(configFile) {
 		WriteYamlConfig(configFile)
@@ -175,6 +177,7 @@ var EditableKeys = map[string]string{
 	"pcapAnalyseConfig.tsharkTimeout": "int",
 	"httpConfig.proxy":                "string",
 	"serverConfig.open_browser":       "bool",
+	"language":                        "string",
 }
 
 // canonicalKey 按白名单做大小写不敏感匹配，返回规范 key
@@ -192,7 +195,7 @@ func coerceValue(v interface{}, kind string) (interface{}, error) {
 	case "string":
 		s, ok := v.(string)
 		if !ok {
-			return nil, fmt.Errorf("值 %v 应为字符串", v)
+			return nil, fmt.Errorf(i18n.Tf("值 %v 应为字符串", v))
 		}
 		return s, nil
 	case "int":
@@ -206,11 +209,11 @@ func coerceValue(v interface{}, kind string) (interface{}, error) {
 		case string:
 			var i int
 			if _, err := fmt.Sscanf(n, "%d", &i); err != nil {
-				return nil, fmt.Errorf("值 %v 应为整数", v)
+				return nil, fmt.Errorf(i18n.Tf("值 %v 应为整数", v))
 			}
 			return i, nil
 		default:
-			return nil, fmt.Errorf("值 %v 应为整数", v)
+			return nil, fmt.Errorf(i18n.Tf("值 %v 应为整数", v))
 		}
 	case "bool":
 		switch b := v.(type) {
@@ -219,31 +222,31 @@ func coerceValue(v interface{}, kind string) (interface{}, error) {
 		case string:
 			return b == "true" || b == "1", nil
 		default:
-			return nil, fmt.Errorf("值 %v 应为布尔值", v)
+			return nil, fmt.Errorf(i18n.Tf("值 %v 应为布尔值", v))
 		}
 	}
-	return nil, fmt.Errorf("未知类型 %s", kind)
+	return nil, fmt.Errorf(i18n.Tf("未知类型 %s", kind))
 }
 
 // UpdateConfig 更新白名单内的配置项：先改配置文件（保留注释），再刷新内存配置
 func UpdateConfig(updates map[string]interface{}) error {
 	if configFilePath == "" || !file.Exists(configFilePath) {
-		return errors.New("配置文件不存在，无法在线更新")
+		return errors.New(i18n.T("配置文件不存在，无法在线更新"))
 	}
 	norm := map[string]interface{}{}
 	for k, v := range updates {
 		ck, ok := canonicalKey(k)
 		if !ok {
-			return fmt.Errorf("配置项 %s 不支持在线修改", k)
+			return fmt.Errorf(i18n.Tf("配置项 %s 不支持在线修改", k))
 		}
 		cv, err := coerceValue(v, EditableKeys[ck])
 		if err != nil {
-			return fmt.Errorf("配置项 %s: %v", k, err)
+			return fmt.Errorf(i18n.Tf("配置项 %s: %v", k, err))
 		}
 		norm[ck] = cv
 	}
 	if len(norm) == 0 {
-		return errors.New("无可更新的配置项")
+		return errors.New(i18n.T("无可更新的配置项"))
 	}
 	if err := updateYAMLFile(configFilePath, norm); err != nil {
 		return err
@@ -262,14 +265,14 @@ func updateYAMLFile(configFile string, updates map[string]interface{}) error {
 	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return fmt.Errorf("解析配置文件失败: %v", err)
+		return fmt.Errorf(i18n.Tf("解析配置文件失败: %v", err))
 	}
 	if len(doc.Content) == 0 {
-		return errors.New("配置文件为空")
+		return errors.New(i18n.T("配置文件为空"))
 	}
 	for k, v := range updates {
 		if err := setYAMLPath(doc.Content[0], strings.Split(k, "."), v); err != nil {
-			return fmt.Errorf("更新配置项 %s 失败: %v", k, err)
+			return fmt.Errorf(i18n.Tf("更新配置项 %s 失败: %v", k, err))
 		}
 	}
 	var buf bytes.Buffer
@@ -288,7 +291,7 @@ func setYAMLPath(mapping *yaml.Node, path []string, value interface{}) error {
 		return setYAMLPath(mapping.Content[0], path, value)
 	}
 	if mapping.Kind != yaml.MappingNode {
-		return errors.New("配置层级不是 map 结构")
+		return errors.New(i18n.T("配置层级不是 map 结构"))
 	}
 	for i := 0; i+1 < len(mapping.Content); i += 2 {
 		if strings.EqualFold(mapping.Content[i].Value, path[0]) {

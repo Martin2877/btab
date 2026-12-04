@@ -1,6 +1,7 @@
 package pcapjs
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -85,10 +86,10 @@ func parseLogCond(tok string) (logCond, error) {
 		break
 	}
 	if c.op == "" {
-		return c, fmt.Errorf("日志过滤条件缺少操作符: %s", tok)
+		return c, fmt.Errorf(i18n.Tf("日志过滤条件缺少操作符: %s", tok))
 	}
 	if _, ok := logFields[c.field]; !ok {
-		return c, fmt.Errorf("未知日志字段: %s（可用: no ip time method url path status bytes referer ua raw）", c.field)
+		return c, fmt.Errorf(i18n.Tf("未知日志字段: %s（可用: no ip time method url path status bytes referer ua raw）", c.field))
 	}
 	if numericFields[c.field] {
 		c.num, _ = strconv.Atoi(c.val)
@@ -156,7 +157,7 @@ func (s *LogSource) Query(filter string, fields []string) ([]map[string][]string
 	for _, f := range fields {
 		f = strings.ToLower(strings.TrimSpace(f))
 		if _, ok := logFields[f]; !ok {
-			return nil, fmt.Errorf("未知日志字段: %s（可用: no ip time method url path status bytes referer ua raw）", f)
+			return nil, fmt.Errorf(i18n.Tf("未知日志字段: %s（可用: no ip time method url path status bytes referer ua raw）", f))
 		}
 		want[f] = true
 	}

@@ -147,6 +147,32 @@ func TestSignatureMatch(t *testing.T) {
 	}
 }
 
+// 纯字母数字短词（quick/admin/login 等普通单词）可子串命中任意英文文本，
+// 不应单独构成模板疑似命中
+func TestWeakSigLiteral(t *testing.T) {
+	weak := []string{"quick", "admin", "login", "test1", "12345", "text/html",
+		"application/json; charset=x",
+		// 通用 web 词汇：短路径/扩展名/单词/HTML 标签
+		"/index.html", ".html", ".com", "/api/users", "/users", "</html>", "<body>",
+		"/etc/passwd", "WEB-INF/web.xml", "products", "password",
+		// HTTP 词汇：请求行/表单字段/JSON 键
+		"GET /", "get /index.html", "password=", "name=", "id=42", `{"name": "`, `{"ok": true}`,
+		`": "`, `","`, `", "`}
+	for _, lit := range weak {
+		if !weakSigLiteral(lit) {
+			t.Fatalf("%q should be weak", lit)
+		}
+	}
+	strong := []string{"%25{(#_=", "ognl.OgnlContext", "ognl.OgnlContext@DEFAULT_MEMBER_ACCESS",
+		"../../../../etc/passwd", "/cgi-bin/../../../../etc/passwd",
+		"${jndi:ldap://x", "name=%25{(#_="}
+	for _, lit := range strong {
+		if weakSigLiteral(lit) {
+			t.Fatalf("%q should be strong", lit)
+		}
+	}
+}
+
 // 模板 payload/query 中含 %AD、%C0%AF、windows-1251 等非 UTF-8 百分号编码时，
 // 解码得到的原始字节曾导致 regexp 编译失败（error parsing regexp: invalid UTF-8），
 // 现按位置替换为 U+FFFD 后应可解析且不影响请求匹配。

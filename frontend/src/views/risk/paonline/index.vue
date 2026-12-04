@@ -5,16 +5,16 @@
         v-if="tsharkChecked && !tsharkStatus.ok"
         type="warning"
         :show-icon="true"
-        title="tshark 不可用，流量包检测将无法执行"
+        :title="$t('tshark 不可用，流量包检测将无法执行')"
         style="margin-bottom: 12px"
       >
-        {{ tsharkStatus.error || '未检测到 tshark 可执行文件' }}
+        {{ tsharkStatus.error || $t('未检测到 tshark 可执行文件') }}
         <n-button size="small" text type="primary" @click="goSetting" style="margin-left: 8px">
-          前往系统设置
+          {{ $t('前往系统设置') }}
         </n-button>
       </n-alert>
       <BasicTable
-        :columns="columns"
+        :columns="columns()"
         :request="loadDataTable"
         :row-key="(row) => row.id"
         ref="actionRef"
@@ -29,7 +29,7 @@
                 <PlusOutlined />
               </n-icon>
             </template>
-            添加检测任务
+            {{ $t('添加检测任务') }}
           </n-button>
           <n-button @click="uploadPcap">
             <template #icon>
@@ -37,13 +37,13 @@
                 <PlusOutlined />
               </n-icon>
             </template>
-            上传流量包
+            {{ $t('上传流量包') }}
           </n-button>
-          <n-button :loading="formBtnLoading" @click="runDemo">示例</n-button>
+          <n-button :loading="formBtnLoading" @click="runDemo">{{ $t('示例') }}</n-button>
         </template>
 
         <template #toolbar>
-          <n-button type="primary" @click="reloadTable">刷新数据</n-button>
+          <n-button type="primary" @click="reloadTable">{{ $t('刷新数据') }}</n-button>
         </template>
       </BasicTable>
 
@@ -51,7 +51,7 @@
         v-model:show="showModal"
         :show-icon="false"
         preset="dialog"
-        title="添加检测任务"
+        :title="$t('添加检测任务')"
         :style="{ width: '800px' }"
       >
         <n-form
@@ -62,12 +62,12 @@
           :label-width="80"
           class="py-4"
         >
-          <n-form-item label="任务名称" path="name">
-            <n-input placeholder="请输入任务名称" v-model:value="formParams.name" />
+          <n-form-item :label="$t('任务名称')" path="name">
+            <n-input :placeholder="$t('请输入任务名称')" v-model:value="formParams.name" />
           </n-form-item>
-          <n-form-item label="流量包" path="pcap">
+          <n-form-item :label="$t('流量包')" path="pcap">
             <n-select
-              placeholder="请选择流量包"
+              :placeholder="$t('请选择流量包')"
               :options="pcapList"
               v-model:value="formParams.pcap"
             />
@@ -85,7 +85,7 @@
             />
           </n-form-item> -->
 
-          <n-form-item label="检测项" path="strategy">
+          <n-form-item :label="$t('检测项')" path="strategy">
             <n-transfer
               ref="transfer"
               v-model:value="formParams.strategy"
@@ -99,9 +99,9 @@
 
         <template #action>
           <n-space>
-            <n-button @click="() => (showModal = false)">取消</n-button>
+            <n-button @click="() => (showModal = false)">{{ $t('取消') }}</n-button>
             <n-button type="info" :loading="formBtnLoading" @click="confirmForm"
-              >确定</n-button
+              >{{ $t('确定') }}</n-button
             >
           </n-space>
         </template>
@@ -111,7 +111,7 @@
         v-model:show="showResultModal"
         :show-icon="false"
         preset="dialog"
-        :title="`检测结果${resultTask ? ' - ' + resultTask.name : ''}`"
+        :title="`${$t('检测结果')}${resultTask ? ' - ' + resultTask.name : ''}`"
         :style="{ width: '900px' }"
       >
         <div v-if="resultRunning" style="margin-bottom: 12px">
@@ -122,8 +122,7 @@
             processing
           />
           <div style="margin-top: 6px; color: #888; font-size: 12px">
-            正在检测：已完成 {{ resultDone }}/{{ resultTotal }} 个策略，已检出
-            {{ resultEvents.length }} 条事件
+            {{ $t('正在检测：已完成 {done}/{total} 个策略，已检出 {n} 条事件', { done: resultDone, total: resultTotal, n: resultEvents.length }) }}
           </div>
         </div>
         <n-alert
@@ -131,14 +130,14 @@
           type="warning"
           :show-icon="false"
           style="margin-bottom: 12px"
-          title="策略执行异常"
+          :title="$t('策略执行异常')"
         >
           <div v-for="(e, i) in resultErrors" :key="i">{{ e }}</div>
         </n-alert>
         <div v-if="resultEvents.length" class="result-summary">
-          <n-tag size="small" :bordered="false">检出 {{ resultEvents.length }} 条</n-tag>
+          <n-tag size="small" :bordered="false">{{ $t('检出 {n} 条', { n: resultEvents.length }) }}</n-tag>
           <n-tag v-if="attackCount" size="small" type="error" :bordered="false">
-            攻击事件 {{ attackCount }} 条
+            {{ $t('攻击事件 {n} 条', { n: attackCount }) }}
           </n-tag>
         </div>
         <div v-if="resultEvents.length" class="event-list">
@@ -159,7 +158,7 @@
                 >
                   {{ ev.severity }}
                 </n-tag>
-                <span class="event-name">{{ ev.name || '未命名事件' }}</span>
+                <span class="event-name">{{ ev.name || $t('未命名事件') }}</span>
                 <n-tag
                   v-if="ev.type"
                   size="small"
@@ -184,11 +183,11 @@
             </template>
             <div class="event-meta">
               <div class="meta-row">
-                <span class="meta-label">源地址</span>
+                <span class="meta-label">{{ $t('源地址') }}</span>
                 <span class="meta-val">{{ (ev.src || []).join(', ') || '?' }}</span>
               </div>
               <div class="meta-row">
-                <span class="meta-label">目的地址</span>
+                <span class="meta-label">{{ $t('目的地址') }}</span>
                 <span class="meta-val">{{ (ev.dst || []).join(', ') || '?' }}</span>
               </div>
             </div>
@@ -197,11 +196,11 @@
         </div>
         <n-empty
           v-else-if="!resultRunning"
-          description="未检出事件"
+          :description="$t('未检出事件')"
           style="padding: 24px 0"
         />
         <template #action>
-          <n-button @click="() => (showResultModal = false)">关闭</n-button>
+          <n-button @click="() => (showResultModal = false)">{{ $t('关闭') }}</n-button>
         </template>
       </n-modal>
     </n-card>
@@ -228,6 +227,7 @@ import {
   getStrategyTableList,
 } from "@/api/table/list";
 import { getSystemConfig } from "@/api/system/system";
+import { t } from "@/locales";
 
 import { columns } from "./columns";
 import { PlusOutlined, CopyOutlined } from "@vicons/antd";
@@ -295,13 +295,13 @@ function getItemOptions() {
     arr.push(
       {
         type: "group",
-        label: "安全分类",
+        label: t("安全分类"),
         key: "SecType",
         children: sec_typeList,
       },
       {
         type: "group",
-        label: "策略",
+        label: t("策略"),
         key: "Strategy",
         children: strategyList,
       }
@@ -341,8 +341,8 @@ function createData(): Option[] | undefined {
   var arr = new Array<Option>();
   // 内置引擎：nuclei 规则检测 + 跨会话分析（值为 engine_ 前缀，由后端识别）
   arr.push(
-    { label: 'nuclei 规则检测（内置引擎）', value: 'engine_nuclei' },
-    { label: '跨会话分析 / webshell（内置引擎）', value: 'engine_session' },
+    { label: t('nuclei 规则检测（内置引擎）'), value: 'engine_nuclei' },
+    { label: t('跨会话分析 / webshell（内置引擎）'), value: 'engine_session' },
   );
   getStrategyTableList({ pageSize: 10000, page: 1 }).then(function (resp) {
     for (let i = 0; i < resp["list"].length; i++) {
@@ -395,22 +395,22 @@ const value2 = valueRef;
 
 // -------------------------------------
 
-const rules = {
+const rules = computed(() => ({
   name: {
     required: true,
-    message: "请输入任务名称",
+    message: t("请输入任务名称"),
   },
   pcap: {
     required: true,
     type: "number",
-    message: "请选择流量包",
+    message: t("请选择流量包"),
     trigger: ["blur", "change"],
   },
   item: {
     required: true,
-    message: "请输入检测项",
+    message: t("请输入检测项"),
   },
-};
+}));
 
 const router = useRouter();
 const formRef: any = ref(null);
@@ -472,8 +472,8 @@ const sevColor = (s?: string) => {
 function copyText(text: string) {
   navigator.clipboard
     .writeText(text)
-    .then(() => message.success("已复制"))
-    .catch(() => message.error("复制失败"));
+    .then(() => message.success(t("已复制")))
+    .catch(() => message.error(t("复制失败")));
 }
 
 async function fetchProgress() {
@@ -561,25 +561,17 @@ const params = ref({
   pageSize: 10,
 });
 
-const actionColumn = reactive({
+const actionColumn = computed(() => ({
   width: 160,
-  title: "操作",
+  title: t("操作"),
   key: "action",
   fixed: "right",
   render(record) {
     return h(TableAction as any, {
       style: "button",
       actions: [
-        // {
-        //   label: "详情",
-        //   onClick: handleDetail.bind(null, record),
-        //   ifShow: () => {
-        //     return true;
-        //   },
-        //   auth: ["basic_list"],
-        // },
         {
-          label: "结果",
+          label: t("结果"),
           onClick: showResult.bind(null, record),
           ifShow: () => {
             return true;
@@ -587,7 +579,7 @@ const actionColumn = reactive({
           auth: ["basic_list"],
         },
         {
-          label: "删除",
+          label: t("删除"),
           onClick: handleDelete.bind(null, record),
           ifShow: () => {
             return true;
@@ -597,7 +589,7 @@ const actionColumn = reactive({
       ],
     });
   },
-});
+}));
 
 const [{}] = useForm({
   gridProps: { cols: "1 s:1 m:2 l:3 xl:4 2xl:4" },
@@ -626,7 +618,7 @@ async function runDemo() {
     const resp = await getPcapTableList({ pageSize: 10000, page: 1 });
     const list = (resp && resp["list"]) || [];
     if (!list.length) {
-      message.error("暂无可用流量包，请先上传");
+      message.error(t("暂无可用流量包，请先上传"));
       return;
     }
     // 优先使用内置示例包（检测命中率高），否则取体积最小的一个
@@ -634,16 +626,16 @@ async function runDemo() {
     const demo =
       prefer.map((k) => list.find((p) => (p.name || "").includes(k))).find(Boolean) ||
       list.reduce((a, b) => ((a.size || 0) <= (b.size || 0) ? a : b));
-    const name = `示例检测-${demo.name}`;
+    const name = t("示例检测-{name}", { name: demo.name });
     const sub = await submitPATask({ name, pcap: demo.id, strategy: [] });
     const id = sub?.result?.id;
-    message.success("示例任务已提交，正在检测");
+    message.success(t("示例任务已提交，正在检测"));
     reloadTable();
     if (id) {
       showResult({ id, name, state: 1 });
     }
   } catch (e) {
-    message.error("示例任务提交失败");
+    message.error(t("示例任务提交失败"));
   } finally {
     formBtnLoading.value = false;
   }
@@ -682,21 +674,21 @@ function confirmForm(e) {
   e.preventDefault();
   formRef.value.validate(async (errors) => {
     if (errors) {
-      message.error("请填写完整信息");
+      message.error(t("请填写完整信息"));
       return;
     }
     formBtnLoading.value = true;
     try {
       const resp: any = await submitPATaskReq(formParams);
       if (resp && resp.code === 200) {
-        message.success("新建成功");
+        message.success(t("新建成功"));
         showModal.value = false;
         reloadTable();
       } else {
-        message.error(resp?.message || "新建失败");
+        message.error(resp?.message || t("新建失败"));
       }
     } catch (err) {
-      message.error("新建任务提交失败");
+      message.error(t("新建任务提交失败"));
     } finally {
       formBtnLoading.value = false;
     }
@@ -715,7 +707,7 @@ function handleDetail(record: Recordable) {
 }
 
 function handleDelete(record: Recordable) {
-  message.info("点击了删除");
+  message.info(t("点击了删除"));
   setTimeout(() => {
     showModal.value = false;
     reloadTable();

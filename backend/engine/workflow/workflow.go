@@ -1,6 +1,7 @@
 package workflow
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"context"
 	"encoding/hex"
 	"errors"
@@ -200,7 +201,7 @@ func (ins *Workflow) DetectionPcapCheck() error {
 		}
 	}
 	if len(eng.Templates) == 0 {
-		return errors.New("没有可用的 nuclei 模板")
+		return errors.New(i18n.T("没有可用的 nuclei 模板"))
 	}
 	filePaths := file.GetFiles(ins.ArgOpts.FilePath)
 	if len(filePaths) == 0 {

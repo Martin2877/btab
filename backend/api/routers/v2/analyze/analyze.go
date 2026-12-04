@@ -7,7 +7,6 @@
 package analyze
 
 import (
-	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"io"
@@ -19,15 +18,12 @@ import (
 	"time"
 
 	"github.com/Martin2877/blue-team-box/api/msg"
-	localbash "github.com/Martin2877/blue-team-box/engine/local/bash"
 	httpengine "github.com/Martin2877/blue-team-box/engine/local/http_parse"
 	"github.com/Martin2877/blue-team-box/engine/local/inject"
-	localsqli "github.com/Martin2877/blue-team-box/engine/local/sqli"
-	localwebshell "github.com/Martin2877/blue-team-box/engine/local/webshell"
-	localxss "github.com/Martin2877/blue-team-box/engine/local/xss"
 	"github.com/Martin2877/blue-team-box/engine/plugin"
 	"github.com/Martin2877/blue-team-box/pkg/conf"
 	"github.com/Martin2877/blue-team-box/pkg/file"
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	pkgpcap "github.com/Martin2877/blue-team-box/pkg/pcap"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
@@ -83,11 +79,11 @@ type DetectItem struct {
 func Detect(c *gin.Context) {
 	var req DetectRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if req.Content == "" {
-		msg.ResultFailed(c, "无检测内容")
+		msg.ResultFailed(c, i18n.T("无检测内容"))
 		return
 	}
 
@@ -110,80 +106,18 @@ func Detect(c *gin.Context) {
 		}
 	}
 
-	engines := req.Engines
-	if len(engines) == 0 {
-		engines = []string{"sqli", "xss"}
-	}
+	items, summaryParts := DetectEngines(content, req.Engines)
 
 	resp := gin.H{"risk": false}
-	var summaryParts []string
-
-	for _, eng := range engines {
-		switch strings.ToLower(eng) {
-		case "sqli":
-			s := localsqli.Sqli{}
-			jres, err := s.SubmitOnce(content)
-			item := DetectItem{Available: true}
-			if err != nil {
-				item.Message = err.Error()
-			} else {
-				item.Code = jres.Code
-				item.Message = jres.Message
-				item.Result = jres.Result
-				item.Found = jres.Code == 20000
-			}
-			resp["sqli"] = item
-			if item.Found {
-				summaryParts = append(summaryParts, "SQL注入")
-			}
-		case "xss":
-			x := localxss.XSS{}
-			jres, err := x.SubmitOnce(content)
-			item := DetectItem{Available: true}
-			if err != nil {
-				item.Message = err.Error()
-			} else {
-				item.Code = jres.Code
-				item.Message = jres.Message
-				item.Result = jres.Result
-				item.Found = jres.Code == 20000
-			}
-			resp["xss"] = item
-			if item.Found {
-				summaryParts = append(summaryParts, "XSS")
-			}
-		case "bash":
-			item := DetectItem{Available: true}
-			res := localbash.Check(content)
-			item.Found = res.Found
-			item.Message = res.Result
-			item.Result = res
-			resp["bash"] = item
-			if item.Found {
-				summaryParts = append(summaryParts, "Bash命令执行")
-			}
-		case "webshell":
-			item := DetectItem{Available: true}
-			res := localwebshell.Check([]byte(content))
-			item.Code = 40400
-			item.Found = res.Webshell
-			item.Message = res.Result
-			item.Result = res
-			if res.Webshell {
-				item.Code = 20000
-			}
-			resp["webshell"] = item
-			if item.Found {
-				summaryParts = append(summaryParts, "Webshell")
-			}
-		}
+	for k, v := range items {
+		resp[k] = v
 	}
 
 	if len(summaryParts) > 0 {
 		resp["risk"] = true
-		resp["summary"] = "检测到攻击: " + strings.Join(summaryParts, "、")
+		resp["summary"] = i18n.T("检测到攻击: ") + strings.Join(summaryParts, i18n.T("、"))
 	} else {
-		resp["summary"] = "未检测到攻击特征"
+		resp["summary"] = i18n.T("未检测到攻击特征")
 	}
 	msg.ResultSuccess(c, resp)
 }
@@ -200,11 +134,11 @@ type HttpParseRequest struct {
 func HttpParse(c *gin.Context) {
 	var req HttpParseRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if req.ReqData == "" && req.ResData == "" {
-		msg.ResultFailed(c, "无检测内容")
+		msg.ResultFailed(c, i18n.T("无检测内容"))
 		return
 	}
 
@@ -247,11 +181,11 @@ type DecodeResult struct {
 func Decode(c *gin.Context) {
 	var req DecodeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if req.Content == "" {
-		msg.ResultFailed(c, "无检测内容")
+		msg.ResultFailed(c, i18n.T("无检测内容"))
 		return
 	}
 
@@ -269,64 +203,11 @@ func Decode(c *gin.Context) {
 		}
 	}
 
-	enc := strings.ToLower(req.Encoding)
-	if enc == "" {
-		enc = "auto"
+	results, err := DecodeContent(content, req.Encoding)
+	if err != nil {
+		msg.ResultFailed(c, err.Error())
+		return
 	}
-	var results []DecodeResult
-
-	tryB64 := func(name string, dec *base64.Encoding) {
-		if out, err := dec.DecodeString(strings.TrimSpace(content)); err == nil {
-			results = append(results, DecodeResult{Encoding: name, Success: true, Output: string(out)})
-		}
-	}
-
-	if enc == "auto" || enc == "base64" {
-		tryB64("base64", base64.StdEncoding)
-	}
-	if enc == "auto" || enc == "base64url" {
-		tryB64("base64url", base64.URLEncoding)
-	}
-	if enc == "auto" || enc == "url" {
-		if out, err := url.QueryUnescape(content); err == nil && out != content {
-			results = append(results, DecodeResult{Encoding: "url", Success: true, Output: out})
-		}
-	}
-	if enc == "auto" || enc == "hex" {
-		clean := strings.Map(func(r rune) rune {
-			switch {
-			case r >= '0' && r <= '9', r >= 'a' && r <= 'f', r >= 'A' && r <= 'F':
-				return r
-			}
-			return -1
-		}, content)
-		if len(clean) >= 2 && len(clean)%2 == 0 {
-			if b, err := hex.DecodeString(clean); err == nil {
-				results = append(results, DecodeResult{Encoding: "hex", Success: true, Output: string(b)})
-			}
-		}
-	}
-
-	// java 序列化解析（纯 Go 实现，无需 java 环境）
-	if enc == "java" {
-		pgs, err := plugin.NewPlugin("SerializationDumper")
-		if err != nil {
-			msg.ResultFailed(c, err.Error())
-			return
-		}
-		pgs.Plugin.Init()
-		pgs.Plugin.Set("content", content)
-		if err := pgs.Plugin.Check(); err != nil {
-			msg.ResultFailed(c, err.Error())
-			return
-		}
-		if err := pgs.Plugin.Exec(); err != nil {
-			results = append(results, DecodeResult{Encoding: "java", Success: false, Note: err.Error()})
-		} else {
-			results = append(results, DecodeResult{Encoding: "java", Success: true, Output: pgs.Plugin.GetResult()})
-		}
-	}
-
 	msg.ResultSuccess(c, gin.H{"results": results})
 }
 
@@ -387,12 +268,12 @@ func Pcap(c *gin.Context) {
 	if strings.HasPrefix(ctype, "multipart/form-data") {
 		header, err := c.FormFile("file")
 		if err != nil {
-			msg.ResultFailed(c, "缺少上传文件: "+err.Error())
+			msg.ResultFailed(c, i18n.T("缺少上传文件: ")+err.Error())
 			return
 		}
 		name := file.SafeFileName(header.Filename)
 		if name == "" {
-			msg.ResultFailed(c, "非法文件名")
+			msg.ResultFailed(c, i18n.T("非法文件名"))
 			return
 		}
 		tmp := filepath.Join(os.TempDir(), fmt.Sprintf("btab_%d_%s", time.Now().UnixNano(), name))
@@ -416,20 +297,20 @@ func Pcap(c *gin.Context) {
 		req.Filter = c.PostForm("filter")
 	} else {
 		if err := c.ShouldBindJSON(&req); err != nil {
-			msg.ResultFailed(c, "参数不合法:"+err.Error())
+			msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 			return
 		}
 		// 服务端本地路径：要求文件存在且为 pcap 后缀
 		abs, err := filepath.Abs(req.File)
 		if err != nil || !file.Exists(abs) {
-			msg.ResultFailed(c, "文件不存在: "+req.File)
+			msg.ResultFailed(c, i18n.T("文件不存在: ")+req.File)
 			return
 		}
 		req.File = abs
 	}
 
 	if req.File == "" {
-		msg.ResultFailed(c, "缺少 pcap 文件")
+		msg.ResultFailed(c, i18n.T("缺少 pcap 文件"))
 		return
 	}
 	if req.Filter == "" {
@@ -492,7 +373,7 @@ func analyzePcapFlows(filePath, filter string, extraFields []string) ([]*FlowIte
 	}
 	packets := gjson.GetBytes(raw, "#._source.layers")
 	if !packets.Exists() || len(packets.Array()) == 0 {
-		return nil, fmt.Errorf("pcap 无匹配数据（filter=%s）", filter)
+		return nil, fmt.Errorf(i18n.Tf("pcap 无匹配数据（filter=%s）", filter))
 	}
 
 	flows := make([]*FlowItem, 0, len(packets.Array()))
@@ -590,15 +471,15 @@ type FlowsRequest struct {
 func Flows(c *gin.Context) {
 	var req FlowsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if len(req.Flows) == 0 {
-		msg.ResultFailed(c, "flows 为空")
+		msg.ResultFailed(c, i18n.T("flows 为空"))
 		return
 	}
 	if len(req.Flows) > 10000 {
-		msg.ResultFailed(c, "单次最多 10000 条流，请分批提交")
+		msg.ResultFailed(c, i18n.T("单次最多 10000 条流，请分批提交"))
 		return
 	}
 
@@ -669,7 +550,7 @@ type EngineRequest struct {
 func Engine(c *gin.Context) {
 	var req EngineRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	result, err := engineRun(req.Query)

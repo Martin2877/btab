@@ -20,8 +20,8 @@ function process(pcap, util) {
       if (seen[k]) return;
       seen[k] = true;
       events.push({
-        name: "探测 ." + m[1].toLowerCase() + " 源码泄露",
-        desc: r["ip.src"] + " 访问 " + r["ip.dst"] + r["http.request.uri"],
+        name: "探测版本库目录",
+        desc: r["ip.src"] + " 访问 " + r["ip.dst"] + r["http.request.uri"] + "（." + m[1].toLowerCase() + "）",
         src: [r["ip.src"]], dst: [r["ip.dst"]]
       });
     }
@@ -32,7 +32,7 @@ function process(pcap, util) {
     var hit = MAGIC.filter(function (m) { return data.indexOf(m[0]) === 0; })[0];
     if (hit) {
       events.push({
-        name: "检测到" + hit[1] + "文件泄露",
+        name: "检测到备份文件泄露",
         desc: r["ip.src"] + " 的 " + (r["http.request.uri"] || "") + " 返回了 " + hit[1] + " 文件",
         src: [r["ip.dst"]], dst: [r["ip.src"]]
       });

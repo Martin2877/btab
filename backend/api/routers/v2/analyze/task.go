@@ -22,9 +22,9 @@ import (
 	"github.com/Martin2877/blue-team-box/engine/vuln"
 	"github.com/Martin2877/blue-team-box/pkg/db"
 	"github.com/Martin2877/blue-team-box/pkg/file"
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	utils "github.com/Martin2877/blue-team-box/pkg/util"
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/unknwon/com"
 )
 
@@ -46,13 +46,13 @@ var logMethods = map[string]bool{MethodURLRules: true, MethodStrategy: true}
 // MethodOptions 返回前端可选的检测方式说明
 func MethodOptions() []gin.H {
 	return []gin.H{
-		{"key": MethodClassify, "label": "载荷自动识别", "input": "text"},
-		{"key": MethodHTTP, "label": "HTTP深度解析", "input": "text"},
-		{"key": MethodFlow, "label": "流量会话梳理", "input": "pcap"},
-		{"key": MethodStrategy, "label": "行为检测脚本", "input": "pcap/log"},
-		{"key": MethodNuclei, "label": "nuclei规则检测", "input": "text/pcap"},
-		{"key": MethodSession, "label": "跨会话关联分析", "input": "pcap"},
-		{"key": MethodURLRules, "label": "URL规则检测", "input": "log"},
+		{"key": MethodClassify, "label": i18n.T("载荷自动识别"), "input": "text"},
+		{"key": MethodHTTP, "label": i18n.T("HTTP深度解析"), "input": "text"},
+		{"key": MethodFlow, "label": i18n.T("流量会话梳理"), "input": "pcap"},
+		{"key": MethodStrategy, "label": i18n.T("行为检测脚本"), "input": "pcap/log"},
+		{"key": MethodNuclei, "label": i18n.T("nuclei规则检测"), "input": "text/pcap"},
+		{"key": MethodSession, "label": i18n.T("跨会话关联分析"), "input": "pcap"},
+		{"key": MethodURLRules, "label": i18n.T("URL规则检测"), "input": "log"},
 	}
 }
 
@@ -170,12 +170,12 @@ func SubmitTask(c *gin.Context) {
 	if strings.HasPrefix(c.ContentType(), "multipart/form-data") {
 		header, err := c.FormFile("file")
 		if err != nil {
-			msg.ResultFailed(c, "缺少上传文件: "+err.Error())
+			msg.ResultFailed(c, i18n.T("缺少上传文件: ")+err.Error())
 			return
 		}
 		fname := file.SafeFileName(header.Filename)
 		if fname == "" {
-			msg.ResultFailed(c, "非法文件名")
+			msg.ResultFailed(c, i18n.T("非法文件名"))
 			return
 		}
 		tmpFile = filepath.Join(os.TempDir(), fmt.Sprintf("btab_task_%d_%s", time.Now().UnixNano(), fname))
@@ -199,7 +199,7 @@ func SubmitTask(c *gin.Context) {
 			tmpFile = ""
 		} else {
 			os.Remove(tmpFile)
-			msg.ResultFailed(c, "无法识别文件类型：支持 pcap 流量包或文本载荷")
+			msg.ResultFailed(c, i18n.T("无法识别文件类型：支持 pcap 流量包或文本载荷"))
 			return
 		}
 		inputName = fname
@@ -220,17 +220,17 @@ func SubmitTask(c *gin.Context) {
 			WeblogID int `json:"weblog_id"`
 		}
 		if err := c.ShouldBindJSON(&req); err != nil {
-			msg.ResultFailed(c, "参数不合法: "+err.Error())
+			msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 			return
 		}
 		name, content, methods = req.Name, req.Content, req.Methods
-		inputType, inputName = "text", "粘贴文本"
+		inputType, inputName = "text", PasteInputName
 		if req.PcapID > 0 {
 			p := db.GetPcap(req.PcapID)
 			fname := file.SafeFileName(p.Name)
 			storePath := filepath.Join(pluginpcap.Dir(), fname)
 			if p.Id == 0 || fname == "" || !file.Exists(storePath) {
-				msg.ResultFailed(c, "威胁仓库中找不到该流量包")
+				msg.ResultFailed(c, i18n.T("威胁仓库中找不到该流量包"))
 				return
 			}
 			inputType, inputName, filePath = "pcap", p.Name, storePath
@@ -238,7 +238,7 @@ func SubmitTask(c *gin.Context) {
 			w := db.GetWeblog(req.WeblogID)
 			raw, err := w.GetContent()
 			if w.Id == 0 || err != nil || len(raw) == 0 {
-				msg.ResultFailed(c, "威胁仓库中找不到该日志")
+				msg.ResultFailed(c, i18n.T("威胁仓库中找不到该日志"))
 				return
 			}
 			inputType, inputName, content = "log", w.Name, string(raw)
@@ -248,77 +248,15 @@ func SubmitTask(c *gin.Context) {
 		}
 	}
 
-	content = strings.TrimSpace(content)
-	if inputType == "text" || inputType == "log" {
-		if content == "" {
-			msg.ResultFailed(c, "无检测内容")
-			return
-		}
-		limit := maxTextInput
-		if inputType == "log" {
-			limit = maxLogInput
-		}
-		if len(content) > limit {
-			msg.ResultFailed(c, fmt.Sprintf("内容过大（上限 %dMB）", limit>>20))
-			return
-		}
+	id, _, err := Submit(&SubmitInput{
+		Name: name, Content: content, FilePath: filePath, TmpFile: tmpFile,
+		InputType: inputType, InputName: inputName, Methods: methods,
+	})
+	if err != nil {
+		msg.ResultFailed(c, err.Error())
+		return
 	}
-
-	// 校验检测方式
-	valid := pcapMethods
-	switch inputType {
-	case "text":
-		valid = textMethods
-	case "log":
-		valid = logMethods
-	}
-	var sel []string
-	for _, m := range methods {
-		if valid[m] {
-			sel = append(sel, m)
-		}
-	}
-
-	preview := content
-	if inputType == "pcap" {
-		preview = fmt.Sprintf("[pcap] %s", inputName)
-	}
-	if len([]rune(preview)) > 300 {
-		preview = string([]rune(preview)[:300])
-	}
-	if name == "" {
-		name = preview
-		if inputType == "pcap" {
-			name = inputName
-		}
-		if len([]rune(name)) > 40 {
-			name = string([]rune(name)[:40]) + "…"
-		}
-	}
-
-	size := len(content)
-	if inputType == "pcap" {
-		if fi, err := os.Stat(filePath); err == nil {
-			size = int(fi.Size())
-		}
-	}
-
-	t := db.AnalyzeTask{
-		Uuid:      uuid.NewString(),
-		Name:      name,
-		InputType: inputType,
-		InputName: inputName,
-		InputSize: size,
-		Preview:   preview,
-		Methods:   strings.Join(sel, ","),
-		State:     db.PAStateRunning,
-	}
-	db.CreateAnalyzeTask(&t)
-	// 进度条目先于 goroutine 创建，保证"运行中但无进度"可判定为残留任务
-	// text：归档+识别+载荷检测+nuclei；pcap：归档+流量梳理+行为脚本+漏洞规则
-	prog := &taskProgress{total: 4}
-	taskProgressMap.Store(t.Id, prog)
-	go runTask(t.Id, prog, inputType, inputName, content, filePath, tmpFile, sel)
+	t := db.GetAnalyzeTask(id)
 	msg.ResultSuccess(c, gin.H{"id": t.Id, "uuid": t.Uuid})
 }
 
@@ -345,9 +283,9 @@ func runTask(id int, prog *taskProgress, inputType, inputName, content, filePath
 	// 兜底：goroutine panic 时也要把任务落为失败，避免永远卡在"分析中"
 	defer func() {
 		if r := recover(); r != nil {
-			rep.Errors = append(rep.Errors, fmt.Sprintf("内部异常: %v", r))
+			rep.Errors = append(rep.Errors, i18n.Tf("内部异常: %v", r))
 			raw, _ := json.Marshal(rep)
-			db.EditAnalyzeTask(id, db.AnalyzeTask{State: db.PAStateFailed, Verdict: "分析异常中断", Report: string(raw)})
+			db.EditAnalyzeTask(id, db.AnalyzeTask{State: db.PAStateFailed, Verdict: i18n.T("分析异常中断"), Report: string(raw)})
 		}
 	}()
 
@@ -370,7 +308,7 @@ func runTask(id int, prog *taskProgress, inputType, inputName, content, filePath
 	want := func(m string) bool { return methods == nil || methods[m] }
 
 	// 输入样本先入威胁仓库，保证后续分析 panic 时样本不丢
-	step("样本归档", func() (string, string) {
+	step(i18n.T("样本归档"), func() (string, string) {
 		return archiveInput(id, inputType, inputName, content, filePath)
 	})
 
@@ -410,19 +348,19 @@ const archiveStorePcapMax = 200 << 20
 func archiveInput(taskId int, inputType, inputName, content, filePath string) (status, detail string) {
 	defer func() {
 		if r := recover(); r != nil {
-			status, detail = "error", fmt.Sprint("归档异常: ", r)
+			status, detail = "error", fmt.Sprint(i18n.T("归档异常: "), r)
 		}
 	}()
-	desc := fmt.Sprintf("分析任务 #%d 自动归档", taskId)
+	desc := i18n.Tf("分析任务 #%d 自动归档", taskId)
 	if inputType == "log" {
 		raw := []byte(content)
 		sha1 := utils.Sha1Bytes(raw)
 		if db.ExistWeblogBySha1(sha1) {
-			return "skip", "威胁仓库已存在相同日志"
+			return "skip", i18n.T("威胁仓库已存在相同日志")
 		}
 		name := storeName(inputName, sha1, ".log", db.ExistWeblogByName)
 		if name == "" {
-			return "skip", "文件名冲突，未归档"
+			return "skip", i18n.T("文件名冲突，未归档")
 		}
 		w := db.Weblog{
 			Name: name, Sha1: sha1, Format: "combined",
@@ -431,39 +369,39 @@ func archiveInput(taskId int, inputType, inputName, content, filePath string) (s
 		}
 		w.SetContent(raw)
 		db.AddWeblog(&w)
-		return "ok", fmt.Sprintf("已归档到威胁仓库：weblog/%s (id=%d)", name, w.Id)
+		return "ok", i18n.Tf("已归档到威胁仓库：weblog/%s (id=%d)", name, w.Id)
 	}
 	if inputType == "pcap" {
 		raw, err := os.ReadFile(filePath)
 		if err != nil || len(raw) == 0 {
-			return "error", "读取上传文件失败: " + fmt.Sprint(err)
+			return "error", i18n.T("读取上传文件失败: ") + fmt.Sprint(err)
 		}
 		if len(raw) > archiveStorePcapMax {
-			return "skip", "超过威胁仓库单文件上限，未归档"
+			return "skip", i18n.T("超过威胁仓库单文件上限，未归档")
 		}
 		sha1 := utils.Sha1Bytes(raw)
 		if db.ExistPcapBySha1(sha1) {
-			return "skip", "威胁仓库已存在相同流量包"
+			return "skip", i18n.T("威胁仓库已存在相同流量包")
 		}
 		name := storeName(inputName, sha1, ".pcap", db.ExistPcapByName)
 		if name == "" {
-			return "skip", "文件名冲突，未归档"
+			return "skip", i18n.T("文件名冲突，未归档")
 		}
 		if err := file.WriteFileBinary(raw, filepath.Join(pluginpcap.Dir(), name), false); err != nil {
-			return "error", "流量包落盘失败: " + err.Error()
+			return "error", i18n.T("流量包落盘失败: ") + err.Error()
 		}
 		db.AddPcap(db.Pcap{Name: name, Sha1: sha1, Size: len(raw), Description: desc})
-		return "ok", fmt.Sprintf("已归档到威胁仓库：pcap/%s", name)
+		return "ok", i18n.Tf("已归档到威胁仓库：pcap/%s", name)
 	}
 
 	raw := []byte(content)
 	sha1 := utils.Sha1Bytes(raw)
 	if db.ExistPayloadBySha1(sha1) {
-		return "skip", "威胁仓库已存在相同载荷"
+		return "skip", i18n.T("威胁仓库已存在相同载荷")
 	}
 	name := storeName(inputName, sha1, ".txt", db.ExistPayloadByName)
 	if name == "" {
-		return "skip", "文件名冲突，未归档"
+		return "skip", i18n.T("文件名冲突，未归档")
 	}
 	p := db.Payload{
 		Name:        name,
@@ -474,14 +412,14 @@ func archiveInput(taskId int, inputType, inputName, content, filePath string) (s
 	}
 	p.SetContent(raw)
 	db.AddPayload(p)
-	return "ok", fmt.Sprintf("已归档到威胁仓库：payload/%s", name)
+	return "ok", i18n.Tf("已归档到威胁仓库：payload/%s", name)
 }
 
 // storeName 生成入库文件名：保留合法原始文件名，粘贴文本按时间戳+短哈希命名；
 // 同名但内容不同（sha1 去重已在调用方完成）时追加短哈希后缀。仍冲突返回空串。
 func storeName(inputName, sha1, defExt string, exists func(string) bool) string {
 	name := file.SafeFileName(inputName)
-	if name == "" || inputName == "粘贴文本" {
+	if name == "" || isPasteName(inputName) {
 		name = fmt.Sprintf("paste_%s_%s%s",
 			time.Now().Format("20060102_150405"), sha1[:8], defExt)
 	}
@@ -499,15 +437,15 @@ func storeName(inputName, sha1, defExt string, exists func(string) bool) string 
 func runText(rep *Report, step func(string, func() (string, string)), want func(string) bool, prog *taskProgress, content string) {
 	isHTTP := httpReqRe.MatchString(content)
 
-	step("输入识别", func() (string, string) {
-		kind := "载荷文本"
+	step(i18n.T("输入识别"), func() (string, string) {
+		kind := i18n.T("载荷文本")
 		if isHTTP {
-			kind = "HTTP 报文"
+			kind = i18n.T("HTTP 报文")
 		}
-		return "ok", fmt.Sprintf("输入为%s，共 %d 字符", kind, len([]rune(content)))
+		return "ok", i18n.Tf("输入为%s，共 %d 字符", kind, len([]rune(content)))
 	})
 
-	step("载荷检测", func() (string, string) {
+	step(i18n.T("载荷检测"), func() (string, string) {
 		var parts []string
 		if want(MethodHTTP) && isHTTP {
 			hp := httpengine.HTTP_PARSE{}
@@ -518,41 +456,44 @@ func runText(rep *Report, step func(string, func() (string, string)), want func(
 				"body_args": clientArgs,
 				"form_data": formdata,
 			}
-			parts = append(parts, fmt.Sprintf("HTTP 解析出 %d 项特征", len(reqMap)))
+			parts = append(parts, i18n.Tf("HTTP 解析出 %d 项特征", len(reqMap)))
 		}
 		if want(MethodClassify) {
-			prog.start("载荷检测（特征识别与模板特征匹配…）")
+			prog.start(i18n.T("载荷检测（特征识别与模板特征匹配…）"))
 			res := risk.DetectContent(content)
+			for i := range res.Items {
+				res.Items[i].Title = i18n.T(res.Items[i].Title)
+			}
 			rep.Items = res.Items
 			rep.Risk = res.Found
 			for _, it := range res.Items {
 				if it.Found {
-					uniqAdd(&rep.Types, it.Title)
+					uniqAdd(&rep.Types, i18n.T(it.Title))
 				}
 			}
 			if res.Found {
-				parts = append(parts, "识别为 "+res.Title)
+				parts = append(parts, i18n.T("识别为 ")+i18n.T(res.Title))
 			} else {
-				parts = append(parts, "未识别出攻击类别")
+				parts = append(parts, i18n.T("未识别出攻击类别"))
 			}
 		}
 		if len(parts) == 0 {
-			return "skip", "未选择适用于文本的检测方式"
+			return "skip", i18n.T("未选择适用于文本的检测方式")
 		}
 		if rep.Risk {
-			return "hit", strings.Join(parts, "；")
+			return "hit", strings.Join(parts, i18n.T("；"))
 		}
-		return "ok", strings.Join(parts, "；")
+		return "ok", strings.Join(parts, i18n.T("；"))
 	})
 
-	step("nuclei 规则检测", func() (string, string) {
+	step(i18n.T("nuclei 规则检测"), func() (string, string) {
 		if !want(MethodNuclei) {
-			return "skip", "未选择该检测方式"
+			return "skip", i18n.T("未选择该检测方式")
 		}
 		// nuclei 检出要求请求+响应，只对可识别为 httpstream 的文本做检测；
 		// 普通载荷文本或单纯 HTTP 请求报文不适用
 		if !httpengine.LooksLikeStream(content) {
-			return "skip", "输入非 HTTP 请求响应报文（httpstream），nuclei 不适用"
+			return "skip", i18n.T("输入非 HTTP 请求响应报文（httpstream），nuclei 不适用")
 		}
 		var exs []*nuclei.Exchange
 		for _, re := range httpengine.ParseStream(content) {
@@ -562,36 +503,29 @@ func runText(rep *Report, step func(string, func() (string, string)), want func(
 			}
 		}
 		if len(exs) == 0 {
-			return "skip", "仅解析到请求、无响应报文，nuclei 不检测"
+			return "skip", i18n.T("仅解析到请求、无响应报文，nuclei 不检测")
 		}
-		prog.start("nuclei 规则检测（加载模板缓存…）")
+		prog.start(i18n.T("nuclei 规则检测（加载模板缓存…）"))
 		eng, loadErrs := vuln.Load()
 		for _, e := range loadErrs {
-			rep.Errors = append(rep.Errors, "模板加载: "+e.Error())
+			rep.Errors = append(rep.Errors, i18n.T("模板加载: ")+e.Error())
 		}
 		if len(eng.Templates) == 0 {
-			return "skip", "无启用的 nuclei 模板"
+			return "skip", i18n.T("无启用的 nuclei 模板")
 		}
 		eng.Progress = func(stage string) {
-			prog.start("nuclei 规则检测 " + stage)
+			prog.start(i18n.T("nuclei 规则检测 ") + stage)
 		}
 		findings := eng.Detect(exs)
 		for _, f := range findings {
-			rep.Events = append(rep.Events, pcapjs.Event{
-				Strategy: "nuclei", Name: fmt.Sprintf("[%s] %s", f.Severity, f.Name),
-				Severity: f.Severity,
-				Desc: fmt.Sprintf("模板 %s，%s %s，帧 %d%s",
-					f.TemplateID, f.Method, f.URI, f.ReqFrame, respEvDesc(f.RespEvidence)),
-				Engine: "nuclei", Rule: f.TemplateID,
-				Src: []string{f.Src}, Dst: []string{f.Dst},
-			})
+			rep.Events = append(rep.Events, pcapanalyse.NucleiEvent(f))
 			uniqAdd(&rep.Types, "nuclei:"+f.Name)
 		}
 		if len(findings) > 0 {
 			rep.Risk = true
-			return "hit", fmt.Sprintf("解析 HTTP 交互 %d 条，nuclei 检出 %d 条", len(exs), len(findings))
+			return "hit", i18n.Tf("解析 HTTP 交互 %d 条，nuclei 检出 %d 条", len(exs), len(findings))
 		}
-		return "ok", fmt.Sprintf("解析 HTTP 交互 %d 条，nuclei 未检出", len(exs))
+		return "ok", i18n.Tf("解析 HTTP 交互 %d 条，nuclei 未检出", len(exs))
 	})
 	if rep.Events == nil {
 		rep.Events = []pcapjs.Event{}
@@ -609,49 +543,33 @@ func flowSeverity(t string) string {
 	}
 }
 
-// respEvDesc 响应命中特征片段；无证据返回空串
-func respEvDesc(ev []string) string {
-	if len(ev) == 0 {
-		return ""
-	}
-	var parts []string
-	for i, e := range ev {
-		if i >= 3 {
-			parts = append(parts, fmt.Sprintf("等 %d 项", len(ev)))
-			break
-		}
-		parts = append(parts, clipStr(e, 120))
-	}
-	return "，响应命中 " + strings.Join(parts, "；")
-}
-
 // runPcap 流量包：报文提取（流量梳理）→ 行为检测脚本 → nuclei + 会话分析
 func runPcap(rep *Report, step func(string, func() (string, string)), want func(string) bool, prog *taskProgress, filePath string) {
 	var events []pcapjs.Event
 	flowsHit := 0
 
-	step("流量会话梳理", func() (string, string) {
+	step(i18n.T("流量会话梳理"), func() (string, string) {
 		if !want(MethodFlow) {
-			return "skip", "未选择该检测方式"
+			return "skip", i18n.T("未选择该检测方式")
 		}
-		prog.start("流量会话梳理（tshark 提取 HTTP 会话…）")
+		prog.start(i18n.T("流量会话梳理（tshark 提取 HTTP 会话…）"))
 		flows, err := analyzePcapFlows(filePath, "http", nil)
 		if err != nil {
-			return "error", "HTTP 会话提取失败: " + err.Error()
+			return "error", i18n.T("HTTP 会话提取失败: ") + err.Error()
 		}
 		rep.Flows = len(flows)
 		detectPcapFlows(flows, func(done, total int) {
-			prog.start(fmt.Sprintf("流量载荷检测（%d/%d）", done, total))
+			prog.start(i18n.Tf("流量载荷检测（%d/%d）", done, total))
 		})
 		for _, f := range flows {
 			if len(f.Detections) > 0 {
 				flowsHit++
 				for _, d := range f.Detections {
 					events = append(events, pcapjs.Event{
-						Strategy: "flow", Name: "流量载荷命中 " + d.Type,
+						Strategy: "flow", Name: i18n.T("流量载荷命中 ") + d.Type,
 						Severity: flowSeverity(d.Type),
-						Desc:     fmt.Sprintf("帧 %d %s:%s → %s:%s %s %s：%s", f.Frame, f.SrcIP, f.SrcPort, f.DstIP, f.DstPort, f.Method, f.URI, d.Detail),
-						Engine:   "流量梳理", Rule: d.Type,
+						Desc:     i18n.Tf("帧 %d %s:%s → %s:%s %s %s：%s", f.Frame, f.SrcIP, f.SrcPort, f.DstIP, f.DstPort, f.Method, f.URI, d.Detail),
+						Engine:   i18n.T("流量梳理"), Rule: d.Type,
 						Src: []string{f.SrcIP}, Dst: []string{f.DstIP},
 					})
 					uniqAdd(&rep.Types, d.Type)
@@ -659,14 +577,14 @@ func runPcap(rep *Report, step func(string, func() (string, string)), want func(
 			}
 		}
 		if flowsHit > 0 {
-			return "hit", fmt.Sprintf("提取 HTTP 会话 %d 条，其中 %d 条载荷检出攻击特征", len(flows), flowsHit)
+			return "hit", i18n.Tf("提取 HTTP 会话 %d 条，其中 %d 条载荷检出攻击特征", len(flows), flowsHit)
 		}
-		return "ok", fmt.Sprintf("提取 HTTP 会话 %d 条，未检出载荷攻击", len(flows))
+		return "ok", i18n.Tf("提取 HTTP 会话 %d 条，未检出载荷攻击", len(flows))
 	})
 
-	step("行为检测脚本", func() (string, string) {
+	step(i18n.T("行为检测脚本"), func() (string, string) {
 		if !want(MethodStrategy) {
-			return "skip", "未选择该检测方式"
+			return "skip", i18n.T("未选择该检测方式")
 		}
 		// 脚本数多、每个查询都要调 tshark，逐步上报子进度避免长时间无反馈
 		scriptTotal := len(pcapjs.Default().List())
@@ -675,7 +593,7 @@ func runPcap(rep *Report, step func(string, func() (string, string)), want func(
 			&pcapjs.TsharkSource{File: filePath}, nil,
 			func(r pcapjs.StrategyResult) {
 				scriptDone++
-				prog.start(fmt.Sprintf("行为检测脚本（%d/%d）", scriptDone, scriptTotal))
+				prog.start(i18n.Tf("行为检测脚本（%d/%d）", scriptDone, scriptTotal))
 			})
 		if err != nil {
 			return "error", err.Error()
@@ -689,24 +607,24 @@ func runPcap(rep *Report, step func(string, func() (string, string)), want func(
 			}
 			if r.Hit {
 				hit++
-				uniqAdd(&rep.Types, "策略命中:"+r.Strategy)
+				uniqAdd(&rep.Types, i18n.T("策略命中")+":"+r.Strategy)
 			}
 			events = append(events, r.Events...)
 		}
-		d := fmt.Sprintf("执行 %d 个脚本", len(results))
+		d := i18n.Tf("执行 %d 个脚本", len(results))
 		if failed > 0 {
-			d += fmt.Sprintf("，%d 个执行失败", failed)
+			d += i18n.Tf("，%d 个执行失败", failed)
 		}
 		if hit > 0 {
-			return "hit", d + fmt.Sprintf("，命中 %d 个", hit)
+			return "hit", d + i18n.Tf("，命中 %d 个", hit)
 		}
-		return "ok", d + "，均未命中"
+		return "ok", d + i18n.T("，均未命中")
 	})
 
-	step("漏洞规则与跨会话分析", func() (string, string) {
+	step(i18n.T("漏洞规则与跨会话分析"), func() (string, string) {
 		useNuclei, useSession := want(MethodNuclei), want(MethodSession)
 		if !useNuclei && !useSession {
-			return "skip", "未选择该检测方式"
+			return "skip", i18n.T("未选择该检测方式")
 		}
 		var nEvents, sEvents int
 		for _, ev := range pcapanalyse.ExtraEvents(filePath, useNuclei, useSession, prog.start) {
@@ -716,11 +634,11 @@ func runPcap(rep *Report, step func(string, func() (string, string)), want func(
 				uniqAdd(&rep.Types, "nuclei:"+ev.Name)
 			case "session":
 				sEvents++
-				uniqAdd(&rep.Types, "会话:"+ev.Name)
+				uniqAdd(&rep.Types, i18n.T("会话")+":"+ev.Name)
 			}
 			events = append(events, ev)
 		}
-		d := fmt.Sprintf("nuclei 检出 %d 条，跨会话检出 %d 条", nEvents, sEvents)
+		d := i18n.Tf("nuclei 检出 %d 条，跨会话检出 %d 条", nEvents, sEvents)
 		if nEvents+sEvents > 0 {
 			return "hit", d
 		}
@@ -739,26 +657,26 @@ func runLog(rep *Report, step func(string, func() (string, string)), want func(s
 	var lines []weblog.Line
 	var events []pcapjs.Event
 
-	step("日志解析梳理", func() (string, string) {
+	step(i18n.T("日志解析梳理"), func() (string, string) {
 		lines = weblog.ParseLines(content)
 		if len(lines) == 0 {
-			return "error", "未能解析出日志行（支持 nginx/apache combined/common 格式）"
+			return "error", i18n.T("未能解析出日志行（支持 nginx/apache combined/common 格式）")
 		}
 		sum := weblog.Summarize(lines)
 		rep.Log = sum
-		d := fmt.Sprintf("解析 %d 行，来源 IP %d 个", sum.Lines, len(sum.TopIP))
+		d := i18n.Tf("解析 %d 行，来源 IP %d 个", sum.Lines, len(sum.TopIP))
 		if sum.StartTime != "" {
-			d += fmt.Sprintf("，时段 %s ~ %s", sum.StartTime, sum.EndTime)
+			d += i18n.Tf("，时段 %s ~ %s", sum.StartTime, sum.EndTime)
 		}
 		return "ok", d
 	})
 
-	step("URL 规则检测", func() (string, string) {
+	step(i18n.T("URL 规则检测"), func() (string, string) {
 		if !want(MethodURLRules) {
-			return "skip", "未选择该检测方式"
+			return "skip", i18n.T("未选择该检测方式")
 		}
 		if len(lines) == 0 {
-			return "skip", "无解析后的日志行"
+			return "skip", i18n.T("无解析后的日志行")
 		}
 		dbRules := db.GetEnabledUrlRules()
 		in := make([]urldetect.Rule, 0, len(dbRules))
@@ -770,10 +688,10 @@ func runLog(rep *Report, step func(string, func() (string, string)), want func(s
 		}
 		sc := urldetect.New(in)
 		if sc.Len() == 0 {
-			return "skip", "无启用的 URL 规则"
+			return "skip", i18n.T("无启用的 URL 规则")
 		}
 		hits := sc.ScanLog(lines, func(done, total int) {
-			prog.start(fmt.Sprintf("URL 规则检测（%d/%d 行）", done, total))
+			prog.start(i18n.Tf("URL 规则检测（%d/%d 行）", done, total))
 		})
 		// 命中过多时按 规则+IP 收敛事件，明细仍保留在事件描述里
 		seen := map[string]int{}
@@ -787,31 +705,31 @@ func runLog(rep *Report, step func(string, func() (string, string)), want func(s
 				Strategy: "urlrule",
 				Name:     h.Name,
 				Severity: h.Level,
-				Engine:   "URL检测",
+				Engine:   i18n.T("URL检测"),
 				Rule:     h.RuleId,
 				Src:      []string{h.IP},
 			}
-			ev.Desc = fmt.Sprintf("行 %d：%s %s（状态 %d）命中 %s·%s",
+			ev.Desc = i18n.Tf("行 %d：%s %s（状态 %d）命中 %s·%s",
 				h.Line, h.Method, clipStr(h.Value, 160), h.Status, h.TypeName, clipStr(h.Matched, 80))
 			if h.ActionDesc != "" && h.ActionDesc != h.Name {
-				ev.Desc = h.ActionDesc + "；" + ev.Desc
+				ev.Desc = h.ActionDesc + i18n.T("；") + ev.Desc
 			}
 			events = append(events, ev)
 			uniqAdd(&rep.Types, "URL:"+h.TypeName)
 		}
-		d := fmt.Sprintf("%d 条规则扫描 %d 行，命中 %d 处", sc.Len(), len(lines), len(hits))
+		d := i18n.Tf("%d 条规则扫描 %d 行，命中 %d 处", sc.Len(), len(lines), len(hits))
 		if len(hits) > 0 {
 			return "hit", d
 		}
 		return "ok", d
 	})
 
-	step("日志行为分析", func() (string, string) {
+	step(i18n.T("日志行为分析"), func() (string, string) {
 		if !want(MethodStrategy) {
-			return "skip", "未选择该检测方式"
+			return "skip", i18n.T("未选择该检测方式")
 		}
 		if len(lines) == 0 {
-			return "skip", "无解析后的日志行"
+			return "skip", i18n.T("无解析后的日志行")
 		}
 		var logStrategies []*pcapjs.Strategy
 		for _, s := range pcapjs.Default().List() {
@@ -825,7 +743,7 @@ func runLog(rep *Report, step func(string, func() (string, string)), want func(s
 			&pcapjs.LogSource{Lines: lines}, nil,
 			func(r pcapjs.StrategyResult) {
 				scriptDone++
-				prog.start(fmt.Sprintf("日志行为分析（%d/%d）", scriptDone, scriptTotal))
+				prog.start(i18n.Tf("日志行为分析（%d/%d）", scriptDone, scriptTotal))
 			})
 		if err != nil {
 			return "error", err.Error()
@@ -839,18 +757,18 @@ func runLog(rep *Report, step func(string, func() (string, string)), want func(s
 			}
 			if r.Hit {
 				hit++
-				uniqAdd(&rep.Types, "日志行为:"+r.Strategy)
+				uniqAdd(&rep.Types, i18n.T("日志行为")+":"+r.Strategy)
 			}
 			events = append(events, r.Events...)
 		}
-		d := fmt.Sprintf("执行 %d 个日志行为脚本", len(results))
+		d := i18n.Tf("执行 %d 个日志行为脚本", len(results))
 		if failed > 0 {
-			d += fmt.Sprintf("，%d 个失败", failed)
+			d += i18n.Tf("，%d 个失败", failed)
 		}
 		if hit > 0 {
-			return "hit", d + fmt.Sprintf("，命中 %d 个", hit)
+			return "hit", d + i18n.Tf("，命中 %d 个", hit)
 		}
-		return "ok", d + "，均未命中"
+		return "ok", d + i18n.T("，均未命中")
 	})
 
 	if events == nil {
@@ -870,12 +788,12 @@ func finishVerdict(rep *Report) {
 	}
 	if rep.Risk {
 		if len(rep.Types) == 0 {
-			rep.Verdict = "检出风险"
+			rep.Verdict = i18n.T("检出风险")
 		} else {
-			rep.Verdict = "检出风险：" + strings.Join(rep.Types, "、")
+			rep.Verdict = i18n.T("检出风险：") + strings.Join(rep.Types, i18n.T("、"))
 		}
 	} else {
-		rep.Verdict = "未发现明显风险"
+		rep.Verdict = i18n.T("未发现明显风险")
 	}
 }
 
@@ -897,6 +815,7 @@ func TaskList(c *gin.Context) {
 	total := db.GetAnalyzeTaskTotal(&field)
 	for i := range list {
 		list[i].Report = "" // 列表不返回报告全文
+		list[i].InputName = DisplayInputName(list[i].InputName)
 		if list[i].State == db.PAStateRunning {
 			if v, ok := taskProgressMap.Load(list[i].Id); ok {
 				cur, done, total, _ := v.(*taskProgress).snapshot()
@@ -915,8 +834,8 @@ func interruptStaleTask(t *db.AnalyzeTask) bool {
 	if t.State != db.PAStateRunning || time.Since(t.CreatedAt) <= 30*time.Second {
 		return false
 	}
-	db.EditAnalyzeTask(t.Id, db.AnalyzeTask{State: db.PAStateFailed, Verdict: "任务中断（服务重启）"})
-	t.State, t.Verdict = db.PAStateFailed, "任务中断（服务重启）"
+	db.EditAnalyzeTask(t.Id, db.AnalyzeTask{State: db.PAStateFailed, Verdict: i18n.T("任务中断（服务重启）")})
+	t.State, t.Verdict = db.PAStateFailed, i18n.T("任务中断（服务重启）")
 	return true
 }
 
@@ -925,9 +844,10 @@ func TaskDetail(c *gin.Context) {
 	id := com.StrTo(c.Query("id")).MustInt()
 	t := db.GetAnalyzeTask(id)
 	if t.Id == 0 {
-		msg.ResultFailed(c, "任务不存在")
+		msg.ResultFailed(c, i18n.T("任务不存在"))
 		return
 	}
+	t.InputName = DisplayInputName(t.InputName)
 	out := gin.H{"task": t}
 	var rep Report
 	if json.Unmarshal([]byte(t.Report), &rep) == nil {
@@ -950,13 +870,13 @@ func TaskDelete(c *gin.Context) {
 		Id int `json:"id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		msg.ResultFailed(c, "参数不合法: "+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if db.ExistAnalyzeTaskById(req.Id) {
 		db.DeleteAnalyzeTask(req.Id)
-		msg.ResultSuccess(c, "删除成功")
+		msg.ResultSuccess(c, i18n.T("删除成功"))
 		return
 	}
-	msg.ResultFailed(c, "删除失败")
+	msg.ResultFailed(c, i18n.T("删除失败"))
 }

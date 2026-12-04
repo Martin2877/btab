@@ -1,6 +1,7 @@
 package btt
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
@@ -36,10 +37,10 @@ func isShiroPlaintext(b []byte) bool {
 func decodeShiroCookie(rememberMe string) ([]byte, error) {
 	b, err := base64.StdEncoding.DecodeString(rememberMe)
 	if err != nil {
-		return nil, fmt.Errorf("cookie base64 解码失败: %v", err)
+		return nil, fmt.Errorf(i18n.Tf("cookie base64 解码失败: %v", err))
 	}
 	if len(b) < 32 {
-		return nil, fmt.Errorf("cookie 长度过短: %d", len(b))
+		return nil, fmt.Errorf(i18n.Tf("cookie 长度过短: %d", len(b)))
 	}
 	return b, nil
 }
@@ -53,7 +54,7 @@ func CheckShiroCBC(rememberMe, key string) ([]byte, error) {
 	}
 	k, err := base64.StdEncoding.DecodeString(key)
 	if err != nil {
-		return nil, fmt.Errorf("key base64 解码失败: %v", err)
+		return nil, fmt.Errorf(i18n.Tf("key base64 解码失败: %v", err))
 	}
 	iv, ct := raw[:16], raw[16:]
 	return aesCBCDecrypt(ct, k, iv)
@@ -68,7 +69,7 @@ func CheckShiroGCM(rememberMe, key string) ([]byte, error) {
 	}
 	k, err := base64.StdEncoding.DecodeString(key)
 	if err != nil {
-		return nil, fmt.Errorf("key base64 解码失败: %v", err)
+		return nil, fmt.Errorf(i18n.Tf("key base64 解码失败: %v", err))
 	}
 	block, err := aes.NewCipher(k)
 	if err != nil {

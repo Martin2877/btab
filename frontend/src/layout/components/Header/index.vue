@@ -54,7 +54,7 @@
                   v-if="crumbsSetting.showIcon && routeItem.meta.icon"
                   :is="routeItem.meta.icon"
                 />
-                {{ routeItem.meta.title }}
+                {{ routeItem.label }}
               </span>
             </n-dropdown>
             <span class="link-text" v-else>
@@ -62,7 +62,7 @@
                 v-if="crumbsSetting.showIcon && routeItem.meta.icon"
                 :is="routeItem.meta.icon"
               />
-              {{ routeItem.meta.title }}
+              {{ routeItem.label }}
             </span>
           </n-breadcrumb-item>
         </template>
@@ -91,15 +91,18 @@
               <component :is="fullscreenIcon" @click="toggleFullScreen" />
             </n-icon>
           </template>
-          <span>全屏</span>
+          <span>{{ t('全屏') }}</span>
         </n-tooltip>
       </div>
       <!--语言切换-->
       <div class="layout-header-trigger layout-header-trigger-min">
         <n-dropdown trigger="hover" :options="langOptions" @select="selectLang">
-          <n-icon size="18">
-            <GlobalOutlined />
-          </n-icon>
+          <span class="lang-switch">
+            <n-icon size="18">
+              <GlobalOutlined />
+            </n-icon>
+            <span class="lang-text">{{ locale === 'en-US' ? 'EN' : '中' }}</span>
+          </span>
         </n-dropdown>
       </div>
       <!-- 个人中心 -->
@@ -144,9 +147,9 @@
   import { AsideMenu } from '@/layout/components/Menu';
   import { useProjectSetting } from '@/hooks/setting/useProjectSetting';
   import { websiteConfig } from '@/config/website.config';
-  import { GlobalOutlined } from '@vicons/antd';
   import { useI18n } from 'vue-i18n';
-  import { setLocale, tt, type AppLocale } from '@/locales';
+  import { t, tt, type AppLocale } from '@/locales';
+  import { applyLocale } from '@/locales/sync';
 
   export default defineComponent({
     name: 'PageHeader',
@@ -240,13 +243,13 @@
       // 退出登录
       const doLogout = () => {
         dialog.info({
-          title: '提示',
-          content: '您确定要退出登录吗',
-          positiveText: '确定',
-          negativeText: '取消',
+          title: t('提示'),
+          content: t('您确定要退出登录吗'),
+          positiveText: t('确定'),
+          negativeText: t('取消'),
           onPositiveClick: () => {
             userStore.logout().then(() => {
-              message.success('成功退出登录');
+              message.success(t('成功退出登录'));
               // 移除标签页
               localStorage.removeItem(TABS_ROUTES);
               router
@@ -283,10 +286,10 @@
       };
 
       // 图标列表
-      const iconList = [
+      const iconList = computed(() => [
         {
           icon: 'SearchOutlined',
-          tips: '搜索',
+          tips: t('搜索'),
         },
         {
           icon: 'GithubOutlined',
@@ -297,22 +300,22 @@
         },
         {
           icon: 'LockOutlined',
-          tips: '锁屏',
+          tips: t('锁屏'),
           eventObject: {
             click: () => useLockscreen.setLock(true),
           },
         },
-      ];
-      const avatarOptions = [
+      ]);
+      const avatarOptions = computed(() => [
         {
-          label: '个人设置',
+          label: t('个人设置'),
           key: 1,
         },
         {
-          label: '退出登录',
+          label: t('退出登录'),
           key: 2,
         },
-      ];
+      ]);
 
       //头像下拉菜单
       const avatarSelect = (key) => {
@@ -338,9 +341,8 @@
         { label: 'English', key: 'en-US' },
       ];
       const selectLang = (key: AppLocale) => {
-        setLocale(key);
+        applyLocale(key);
       };
-      void locale; // 使模板随语言切换重渲染
 
       return {
         ...toRefs(state),
@@ -362,6 +364,8 @@
         websiteConfig,
         langOptions,
         selectLang,
+        locale,
+        t,
       };
     },
   });
@@ -461,6 +465,25 @@
     &-trigger-min {
       width: auto;
       padding: 0 12px;
+    }
+  }
+
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 64px;
+    width: 100%;
+
+    .n-icon {
+      height: auto;
+      line-height: normal;
+    }
+
+    .lang-text {
+      font-size: 13px;
+      line-height: 1;
     }
   }
 

@@ -1,10 +1,6 @@
 package analyze
 
 import (
-	"fmt"
-	"sort"
-	"strings"
-
 	"github.com/Martin2877/blue-team-box/api/msg"
 	"github.com/Martin2877/blue-team-box/engine/nuclei"
 	"github.com/Martin2877/blue-team-box/engine/session"
@@ -41,59 +37,8 @@ func SessionDetect(c *gin.Context) {
 		}
 	}
 
-	var nucleiFindings []nuclei.Finding
 	eng, loadErrs := loadNucleiEngine(req)
-	if len(eng.Templates) > 0 {
-		nucleiFindings = eng.Detect(exchanges)
-	}
-	sessions := session.Analyze(exchanges)
-
-	var anns []Annotation
-	for _, f := range nucleiFindings {
-		anns = append(anns, Annotation{Frame: f.ReqFrame, Severity: f.Severity, Kind: "nuclei", Rule: f.TemplateID, Title: f.Name,
-			Detail: fmt.Sprintf("%s %s", f.Method, f.URI)})
-		if f.RespFrame > 0 {
-			detail := "响应命中"
-			if len(f.RespEvidence) > 0 {
-				detail = "响应命中 " + strings.Join(f.RespEvidence, "；")
-			}
-			anns = append(anns, Annotation{Frame: f.RespFrame, Severity: f.Severity, Kind: "nuclei", Rule: f.TemplateID, Title: f.Name, Detail: clipStr(detail, 600)})
-		}
-	}
-	for _, s := range sessions {
-		dec := map[int]Decoded{}
-		for _, d := range s.Decoded {
-			dec[d.Frame] = d
-		}
-		for _, fr := range s.Frames {
-			detail := s.Detail
-			if d, ok := dec[fr]; ok {
-				detail = fmt.Sprintf("[%s %s] %s", d.Direction, d.Chain, d.Plain)
-			} else if fr == s.KeyFrame {
-				detail = fmt.Sprintf("密钥协商：响应中泄露密钥 %s", s.Key)
-			}
-			anns = append(anns, Annotation{Frame: fr, Severity: s.Severity, Kind: s.Type, Rule: s.Type, Title: s.Title, Detail: clipStr(detail, 600)})
-		}
-	}
-	sort.SliceStable(anns, func(i, j int) bool { return anns[i].Frame < anns[j].Frame })
-
-	worst := ""
-	for _, a := range anns {
-		if worst == "" || severityOrder[a.Severity] > severityOrder[worst] {
-			worst = a.Severity
-		}
-	}
-	msg.ResultSuccess(c, gin.H{
-		"summary": gin.H{
-			"exchanges": len(exchanges), "templates": len(eng.Templates),
-			"nuclei_findings": len(nucleiFindings), "session_findings": len(sessions),
-			"annotated_frames": len(anns), "max_severity": worst,
-		},
-		"nuclei":      nucleiFindings,
-		"sessions":    sessions,
-		"annotations": anns,
-		"errors":      errStrings(loadErrs),
-	})
+	msg.ResultSuccess(c, SessionReport(exchanges, eng, loadErrs))
 }
 
 // Decoded 为 session.Decoded 的别名，避免在注解构造处重复字段

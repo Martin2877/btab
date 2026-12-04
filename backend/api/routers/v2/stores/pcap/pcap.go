@@ -1,6 +1,7 @@
 package pcap
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"io"
 	"mime/multipart"
 	"os"
@@ -40,15 +41,15 @@ func Upload(c *gin.Context) {
 
 	filename := file.SafeFileName(header.Filename)
 	if filename == "" {
-		msg.ResultSelfDefined(c, "非法文件名")
+		msg.ResultSelfDefined(c, i18n.T("非法文件名"))
 		return
 	}
 	if header.Size > MaxUploadSize {
-		msg.ResultSelfDefined(c, "文件过大")
+		msg.ResultSelfDefined(c, i18n.T("文件过大"))
 		return
 	}
 	if db.ExistPcapByName(filename) {
-		msg.ResultSelfDefined(c, "文件已存在")
+		msg.ResultSelfDefined(c, i18n.T("文件已存在"))
 		return
 	}
 
@@ -58,17 +59,17 @@ func Upload(c *gin.Context) {
 		return
 	}
 	if len(content) == 0 || len(content) > MaxUploadSize {
-		msg.ResultSelfDefined(c, "文件为空或过大")
+		msg.ResultSelfDefined(c, i18n.T("文件为空或过大"))
 		return
 	}
 
 	// 落盘到 stores/pcap，供流量包检测任务直接引用
 	if err := os.MkdirAll(pluginpcap.Dir(), 0755); err != nil {
-		msg.ResultSelfDefined(c, "创建存储目录失败: "+err.Error())
+		msg.ResultSelfDefined(c, i18n.T("创建存储目录失败: ")+err.Error())
 		return
 	}
 	if err := file.WriteFileBinary(content, filepath.Join(pluginpcap.Dir(), filename), false); err != nil {
-		msg.ResultSelfDefined(c, "文件保存失败: "+err.Error())
+		msg.ResultSelfDefined(c, i18n.T("文件保存失败: ")+err.Error())
 		return
 	}
 
@@ -172,8 +173,8 @@ func Delete(c *gin.Context) {
 		if p.Name != "" {
 			_ = os.Remove(filepath.Join(pluginpcap.Dir(), filepath.Base(p.Name)))
 		}
-		msg.ResultSuccess(c, "删除成功")
+		msg.ResultSuccess(c, i18n.T("删除成功"))
 		return
 	}
-	msg.ResultFailed(c, "删除失败")
+	msg.ResultFailed(c, i18n.T("删除失败"))
 }

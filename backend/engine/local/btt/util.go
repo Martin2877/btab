@@ -15,6 +15,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
+
 	sd "github.com/Martin2877/blue-team-box/engine/plugin/SerializationDumper"
 )
 
@@ -33,7 +35,7 @@ func aesKeyFromPassKeyMD5(pass, key string) []byte {
 // aesECBDecrypt AES-128-ECB 解密（自动去 PKCS7 填充）
 func aesECBDecrypt(data, key []byte) ([]byte, error) {
 	if len(data) == 0 || len(data)%aes.BlockSize != 0 {
-		return nil, fmt.Errorf("密文长度非法: %d", len(data))
+		return nil, fmt.Errorf(i18n.Tf("密文长度非法: %d", len(data)))
 	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
@@ -49,7 +51,7 @@ func aesECBDecrypt(data, key []byte) ([]byte, error) {
 // aesCBCDecrypt AES-CBC 解密
 func aesCBCDecrypt(data, key, iv []byte) ([]byte, error) {
 	if len(data) == 0 || len(data)%aes.BlockSize != 0 {
-		return nil, fmt.Errorf("密文长度非法: %d", len(data))
+		return nil, fmt.Errorf(i18n.Tf("密文长度非法: %d", len(data)))
 	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
@@ -114,7 +116,7 @@ func looseBase64Decode(s string) ([]byte, error) {
 			return b, nil
 		}
 	}
-	return nil, fmt.Errorf("base64 解码失败")
+	return nil, fmt.Errorf(i18n.T("base64 解码失败"))
 }
 
 var reHexRun = regexp.MustCompile(`[0-9a-fA-F]{16,}`)
@@ -144,7 +146,7 @@ func extractHexPayload(s string) ([]byte, error) {
 		best = best[:len(best)-1]
 	}
 	if best == "" {
-		return nil, fmt.Errorf("未找到十六进制数据")
+		return nil, fmt.Errorf(i18n.T("未找到十六进制数据"))
 	}
 	return hex.DecodeString(best)
 }
@@ -152,26 +154,26 @@ func extractHexPayload(s string) ([]byte, error) {
 // postProcess 对解密结果做后处理：gzip 解压 / Java 序列化 dump / class 识别 / 文本输出
 func postProcess(b []byte) (string, string) {
 	if len(b) == 0 {
-		return "", "空结果"
+		return "", i18n.T("空结果")
 	}
 	if raw, ok := gunzip(b); ok {
 		s, note := postProcess(raw)
-		return s, "gzip解压后" + note
+		return s, fmt.Sprintf(i18n.T("gzip解压后%s"), note)
 	}
 	switch {
 	case len(b) > 4 && b[0] == 0xca && b[1] == 0xfe && b[2] == 0xba && b[3] == 0xbe:
-		return fmt.Sprintf("[Java class 文件, %d 字节]", len(b)), "class字节码"
+		return fmt.Sprintf(i18n.T("[Java class 文件, %d 字节]"), len(b)), i18n.T("class字节码")
 	case len(b) > 4 && b[0] == 0xac && b[1] == 0xed && b[2] == 0x00 && b[3] == 0x05:
 		dump, err := sd.Dump(b)
 		if err != nil {
-			return dump + fmt.Sprintf("\n[序列化解析中断: %v]", err), "Java序列化(部分)"
+			return dump + fmt.Sprintf(i18n.T("\n[序列化解析中断: %v]"), err), i18n.T("Java序列化(部分)")
 		}
-		return dump, "Java序列化"
+		return dump, i18n.T("Java序列化")
 	default:
 		if printable := printableRatioB(b); printable > 0.6 {
-			return string(b), "文本"
+			return string(b), i18n.T("文本")
 		}
-		return hex.EncodeToString(b), "二进制(hex)"
+		return hex.EncodeToString(b), i18n.T("二进制(hex)")
 	}
 }
 

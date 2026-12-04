@@ -1,47 +1,46 @@
 <template>
   <div>
     <div class="n-layout-page-header">
-      <n-card :bordered="false" title="关于">
+      <n-card :bordered="false" :title="$t('关于')">
         {{ name }} (Blue Team Analyisis Box)
-        是一个蓝队分析工具箱，专注于攻击特征分析。可以辅助安全运营人员的流量包分析、木马分析等场景，目前已集成流量包检测、SQL注入检测、Webshell
-        检测、bash命令执行检测，以及解码序列化等工具。
+        {{ $t('是一个蓝队分析工具箱，专注于攻击特征分析。可以辅助安全运营人员的流量包分析、木马分析等场景，目前已集成流量包检测、SQL注入检测、Webshell 检测、bash命令执行检测，以及解码序列化等工具。') }}
       </n-card>
     </div>
     <n-card
       :bordered="false"
-      title="项目信息"
+      :title="$t('项目信息')"
       class="mt-4 proCard"
       size="small"
       :segmented="{ content: true }"
     >
       <n-descriptions bordered label-placement="left" class="py-2">
-        <n-descriptions-item label="项目名称">
-          <n-tag type="info"> BTAB (Blue Team Analyisis Box) 蓝队分析工具 </n-tag>
+        <n-descriptions-item :label="$t('项目名称')">
+          <n-tag type="info"> BTAB (Blue Team Analyisis Box) {{ $t('蓝队分析工具') }} </n-tag>
         </n-descriptions-item>
 
-        <n-descriptions-item label="版本">
+        <n-descriptions-item :label="$t('版本')">
           <n-tag type="info"> {{ data.version }} </n-tag>
         </n-descriptions-item>
 
-        <n-descriptions-item label="认证到期时间">
+        <n-descriptions-item :label="$t('认证到期时间')">
           <n-tag type="error"> {{ data.dateline }} </n-tag>
         </n-descriptions-item>
 
-        <n-descriptions-item label="最后编译时间">
+        <n-descriptions-item :label="$t('最后编译时间')">
           <n-tag type="info"> {{ lastBuildTime }} </n-tag>
         </n-descriptions-item>
 
-        <n-descriptions-item label="作者">
+        <n-descriptions-item :label="$t('作者')">
           <n-tag type="info"> Ali0th </n-tag>
         </n-descriptions-item>
 
-        <n-descriptions-item label="联系">
+        <n-descriptions-item :label="$t('联系')">
           <div class="flex items-center">bWFydGluMjg3N0Bmb3htYWlsLmNvbQ==</div>
         </n-descriptions-item>
         <n-descriptions-item label="github">
           <div class="flex items-center">
             <a href="https://github.com/Martin2877" class="py-2" target="_blank"
-              >点击查看 github
+              >{{ $t('点击查看 github') }}
             </a>
           </div>
         </n-descriptions-item>

@@ -1,6 +1,7 @@
 package weblog
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"io"
 	"mime/multipart"
 
@@ -29,15 +30,15 @@ func Upload(c *gin.Context) {
 
 	filename := file.SafeFileName(header.Filename)
 	if filename == "" {
-		msg.ResultSelfDefined(c, "非法文件名")
+		msg.ResultSelfDefined(c, i18n.T("非法文件名"))
 		return
 	}
 	if header.Size > MaxUploadSize {
-		msg.ResultSelfDefined(c, "文件过大")
+		msg.ResultSelfDefined(c, i18n.T("文件过大"))
 		return
 	}
 	if db.ExistWeblogByName(filename) {
-		msg.ResultSelfDefined(c, "文件已存在")
+		msg.ResultSelfDefined(c, i18n.T("文件已存在"))
 		return
 	}
 
@@ -47,11 +48,11 @@ func Upload(c *gin.Context) {
 		return
 	}
 	if len(content) == 0 || len(content) > MaxUploadSize {
-		msg.ResultSelfDefined(c, "文件为空或过大")
+		msg.ResultSelfDefined(c, i18n.T("文件为空或过大"))
 		return
 	}
 	if !weblog.LooksLikeLog(string(content)) {
-		msg.ResultSelfDefined(c, "无法识别为 web 访问日志（支持 nginx/apache 的 combined/common 格式）")
+		msg.ResultSelfDefined(c, i18n.T("无法识别为 web 访问日志（支持 nginx/apache 的 combined/common 格式）"))
 		return
 	}
 
@@ -99,23 +100,23 @@ func Delete(c *gin.Context) {
 	id := com.StrTo(c.Query("id")).MustInt()
 	if db.ExistWeblogById(id) {
 		db.DeleteWeblog(id)
-		msg.ResultSuccess(c, "删除成功")
+		msg.ResultSuccess(c, i18n.T("删除成功"))
 		return
 	}
-	msg.ResultFailed(c, "删除失败")
+	msg.ResultFailed(c, i18n.T("删除失败"))
 }
 
 // Detail 返回单条日志内容（按 id 参数）
 func Detail(c *gin.Context) {
 	id := com.StrTo(c.Query("id")).MustInt()
 	if id <= 0 || !db.ExistWeblogById(id) {
-		msg.ResultFailed(c, "数据库找不到文件")
+		msg.ResultFailed(c, i18n.T("数据库找不到文件"))
 		return
 	}
 	w := db.GetWeblog(id)
 	content, err := w.GetContent()
 	if err != nil {
-		msg.ResultFailed(c, "内容解析失败")
+		msg.ResultFailed(c, i18n.T("内容解析失败"))
 		return
 	}
 	msg.ResultSuccess(c, string(content))

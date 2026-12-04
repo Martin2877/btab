@@ -1,23 +1,23 @@
 <template>
   <div>
     <n-alert type="info" :show-icon="false" style="margin-bottom: 12px">
-      选择已保存的脚本或粘贴脚本内容，对流量包执行调试。脚本检测依赖 tshark 提取报文字段。
+      {{ $t('选择已保存的脚本或粘贴脚本内容，对流量包执行调试。脚本检测依赖 tshark 提取报文字段。') }}
     </n-alert>
     <n-space style="margin-bottom: 12px" align="center">
       <n-radio-group v-model:value="mode">
-        <n-radio-button value="id">已有脚本</n-radio-button>
-        <n-radio-button value="content">粘贴脚本</n-radio-button>
-        <n-radio-button value="all">全部脚本</n-radio-button>
+        <n-radio-button value="id">{{ $t('已有脚本') }}</n-radio-button>
+        <n-radio-button value="content">{{ $t('粘贴脚本') }}</n-radio-button>
+        <n-radio-button value="all">{{ $t('全部脚本') }}</n-radio-button>
       </n-radio-group>
       <n-select
         v-if="mode === 'id'"
         v-model:value="selScript"
         :options="scriptOptions"
-        placeholder="选择脚本"
+        :placeholder="$t('选择脚本')"
         filterable
         style="width: 260px"
       />
-      <n-button type="primary" :loading="running" @click="run">开始调试</n-button>
+      <n-button type="primary" :loading="running" @click="run">{{ $t('开始调试') }}</n-button>
     </n-space>
 
     <Codemirror
@@ -26,7 +26,7 @@
       :options="cmOptions"
       border
       :height="260"
-      placeholder="粘贴 JS 检测脚本"
+      :placeholder="$t('粘贴 JS 检测脚本')"
       style="margin-bottom: 12px"
     />
 
@@ -34,7 +34,7 @@
       <n-select
         v-model:value="pcapId"
         :options="pcapOptions"
-        placeholder="选择流量包（stores/pcap）"
+        :placeholder="$t('选择流量包（stores/pcap）')"
         filterable
         clearable
         style="width: 320px"
@@ -46,7 +46,7 @@
         :custom-request="pickPcap"
         accept=".pcap,.pcapng,.cap"
       >
-        <n-button>或上传流量包</n-button>
+        <n-button>{{ $t('或上传流量包') }}</n-button>
       </n-upload>
       <n-tag v-if="uploadFile" closable @close="uploadFile = null">{{ uploadFile.name }}</n-tag>
     </n-space>
@@ -54,9 +54,9 @@
     <div v-if="result" style="margin-top: 8px">
       <n-space align="center" style="margin-bottom: 10px">
         <n-text>
-          执行 {{ result.summary?.strategies || 0 }} 个脚本，命中
-          <b>{{ result.summary?.hit || 0 }}</b> 个，检出
-          <b>{{ result.summary?.events || 0 }}</b> 条事件
+          {{ $t('执行 {s} 个脚本，命中', { s: result.summary?.strategies || 0 }) }}
+          <b>{{ result.summary?.hit || 0 }}</b> {{ $t('个，检出') }}
+          <b>{{ result.summary?.events || 0 }}</b> {{ $t('条事件') }}
         </n-text>
       </n-space>
       <n-alert
@@ -77,7 +77,7 @@
       >
         <template #header>
           <n-space align="center" :size="8" :wrap-item="false">
-            <span class="event-name">{{ ev.name || '未命名事件' }}</span>
+            <span class="event-name">{{ ev.name || $t('未命名事件') }}</span>
             <n-tag v-if="ev.type" size="small" :type="ev.type === 'attack' ? 'error' : 'default'">{{
               ev.type
             }}</n-tag>
@@ -88,7 +88,7 @@
           </n-space>
         </template>
         <div class="event-meta" v-if="(ev.src || []).length || (ev.dst || []).length">
-          <span class="meta-label">源/目的</span>
+          <span class="meta-label">{{ $t('源/目的') }}</span>
           <span class="meta-val"
             >{{ (ev.src || []).join(', ') || '?' }} → {{ (ev.dst || []).join(', ') || '?' }}</span
           >
@@ -97,7 +97,7 @@
       </n-card>
       <n-empty
         v-if="!result.events.length && !errResults.length"
-        description="未检出事件"
+        :description="$t('未检出事件')"
         style="padding: 24px 0"
       />
     </div>
@@ -117,6 +117,7 @@
     debugLogicUpload,
   } from '@/api/engine/logic';
   import { getPcapTableList } from '@/api/table/list';
+  import { t } from '@/locales';
 
   const props = defineProps<{ scriptId: string }>();
   const message = useMessage();
@@ -172,9 +173,9 @@
   };
 
   function run() {
-    if (mode.value === 'id' && !selScript.value) return message.warning('请选择脚本');
-    if (mode.value === 'content' && !content.value.trim()) return message.warning('请粘贴脚本内容');
-    if (!uploadFile.value && !pcapId.value) return message.warning('请选择或上传流量包');
+    if (mode.value === 'id' && !selScript.value) return message.warning(t('请选择脚本'));
+    if (mode.value === 'content' && !content.value.trim()) return message.warning(t('请粘贴脚本内容'));
+    if (!uploadFile.value && !pcapId.value) return message.warning(t('请选择或上传流量包'));
     running.value = true;
     result.value = null;
     const done = (r: any) => (result.value = r);

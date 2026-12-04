@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	jsonvalue "github.com/Andrew-M-C/go.jsonvalue"
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	etree "github.com/beevik/etree"
 )
 
@@ -102,28 +103,28 @@ func Client_body_args(cba string) map[string]map[string]string {
 // 以下顺序不同，可能会影响到返回结果，存在误差，需要后期调整
 func Judge_arg_value_type(str string) string {
 	if len(str) == 0 {
-		return "空内容"
+		return i18n.T("空内容")
 	}
 	if Is_Number(str) {
-		return "纯数字"
+		return i18n.T("纯数字")
 	}
 	// 先判断哈希格式，再判断Base64（md5/sha1 本身也满足 base64 字符集）
 	if Is_Md5(str) {
-		return "可能为Md5字符串"
+		return i18n.T("可能为Md5字符串")
 	}
 	if Is_Sha1(str) {
-		return "可能为SHA1字符串"
+		return i18n.T("可能为SHA1字符串")
 	}
 	if Is_Base64(str) {
-		return "Base64编码内容"
+		return i18n.T("Base64编码内容")
 	}
 	if Is_AllLetter(str) {
-		return "纯字母"
+		return i18n.T("纯字母")
 	}
 	if Is_Urlencoded(str) {
-		return "Urlencode编码内容"
+		return i18n.T("Urlencode编码内容")
 	}
-	return "可疑"
+	return i18n.T("可疑")
 }
 
 // 根据转换，判断字符串是否为数值型

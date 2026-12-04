@@ -1,6 +1,7 @@
 package nuclei
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"encoding/hex"
 	"fmt"
 	"regexp"
@@ -66,7 +67,7 @@ func compileMatcher(m *Matcher) (*compiledMatcher, error) {
 		}
 	case "status", "size", "dsl":
 	default:
-		return nil, fmt.Errorf("不支持的 matcher 类型: %q", m.Type)
+		return nil, fmt.Errorf(i18n.Tf("不支持的 matcher 类型: %q", m.Type))
 	}
 	return c, nil
 }

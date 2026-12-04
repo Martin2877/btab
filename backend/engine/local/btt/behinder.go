@@ -1,6 +1,7 @@
 package btt
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"fmt"
 	"strings"
 )
@@ -17,12 +18,12 @@ type BehinderResult struct {
 func BehinderDecryptC2S(data, pass string) (*BehinderResult, error) {
 	raw, err := looseBase64Decode(data)
 	if err != nil {
-		return nil, fmt.Errorf("base64 解码失败: %v", err)
+		return nil, fmt.Errorf(i18n.Tf("base64 解码失败: %v", err))
 	}
 	key := aesKeyFromPassMD5(pass)
 	plain, err := aesECBDecrypt(raw, key)
 	if err != nil {
-		return nil, fmt.Errorf("AES 解密失败: %v", err)
+		return nil, fmt.Errorf(i18n.Tf("AES 解密失败: %v", err))
 	}
 	out, note := postProcess(plain)
 	return &BehinderResult{
@@ -40,13 +41,13 @@ func BehinderDecryptS2C(data, pass string) (*BehinderResult, error) {
 		// 部分版本响应也是 base64
 		raw, err = looseBase64Decode(data)
 		if err != nil {
-			return nil, fmt.Errorf("响应体解析失败(非 hex/base64): %v", err)
+			return nil, fmt.Errorf(i18n.Tf("响应体解析失败(非 hex/base64): %v", err))
 		}
 	}
 	key := aesKeyFromPassMD5(pass)
 	plain, err := aesECBDecrypt(raw, key)
 	if err != nil {
-		return nil, fmt.Errorf("AES 解密失败: %v", err)
+		return nil, fmt.Errorf(i18n.Tf("AES 解密失败: %v", err))
 	}
 	out, note := postProcess(plain)
 	return &BehinderResult{

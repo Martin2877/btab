@@ -1,6 +1,7 @@
 package http_parse
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -30,7 +31,7 @@ type Http_Request_ struct {
 func Get_Tips(c *gin.Context) {
 	paJson := Http_Request_{}
 	if err := c.ShouldBindJSON(&paJson); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	http_parseInstance := localhttp_parse.HTTP_PARSE{}
@@ -60,7 +61,7 @@ func Get_Tips(c *gin.Context) {
 		rawEx = []localhttp_parse.RawExchange{{Request: req, Response: res}}
 	}
 	if len(rawEx) == 0 || (rawEx[0].Request == "" && rawEx[0].Response == "") {
-		msg.ResultFailed(c, "无检测内容")
+		msg.ResultFailed(c, i18n.T("无检测内容"))
 		return
 	}
 
@@ -117,7 +118,7 @@ func Get_Tips(c *gin.Context) {
 
 	jres := msg.JsonResponse{
 		Code:    20000,
-		Message: fmt.Sprintf("已成功解析 %d 个请求/响应", len(rawEx)),
+		Message: fmt.Sprintf(i18n.T("已成功解析 %d 个请求/响应"), len(rawEx)),
 		Result:  merged,
 		Type:    "success",
 	}
@@ -127,7 +128,7 @@ func Get_Tips(c *gin.Context) {
 // clipText 截断过长的 body 内容，避免详情数据过大
 func clipText(s string, n int) string {
 	if len(s) > n {
-		return s[:n] + fmt.Sprintf("\n... [已截断，共 %d 字节]", len(s))
+		return s[:n] + fmt.Sprintf(i18n.T("\n... [已截断，共 %d 字节]"), len(s))
 	}
 	return s
 }
@@ -302,13 +303,13 @@ func detectRisk(exs []*nuclei.Exchange) gin.H {
 			items = append(items, at(riskItem{
 				Type: "webshell", Title: "Webshell", Engine: "本地引擎·Webshell",
 				Severity: "high", Rule: strings.Join(w.Hits, ", "),
-				Detail: fmt.Sprintf("%s（语言:%s 解码链:%s 评分:%d）", w.Result, w.Lang, w.Chain, w.Score),
+				Detail: fmt.Sprintf(i18n.T("%s（语言:%s 解码链:%s 评分:%d）"), w.Result, w.Lang, w.Chain, w.Score),
 				Found:  true, Result: w.Result,
 			}))
 		}
 		if b := localbash.Check(target); b.Found {
 			rule := strings.Join(b.Hits, ", ")
-			detail := fmt.Sprintf("%s（评分:%d）", b.Result, b.Score)
+			detail := fmt.Sprintf(i18n.T("%s（评分:%d）"), b.Result, b.Score)
 			if b.Normalized != "" && b.Normalized != target {
 				detail += " 还原后: " + b.Normalized
 			}
@@ -328,8 +329,8 @@ func detectRisk(exs []*nuclei.Exchange) gin.H {
 			items = append(items, at(riskItem{
 				Type: "log4j2", Title: "Log4j2 JNDI", Engine: "本地引擎·Log4j2",
 				Severity: "critical", Rule: "危险 JNDI lookup: " + strings.Join(rules, " , "),
-				Detail: fmt.Sprintf("检测到 %d 个 ${...} lookup 表达式，其中 %d 个为可利用的 JNDI 注入", len(lookups), len(rules)),
-				Found:  true, Result: fmt.Sprintf("检测到 JNDI 注入风险 (%d 个 lookup)", len(lookups)),
+				Detail: fmt.Sprintf(i18n.T("检测到 %d 个 ${...} lookup 表达式，其中 %d 个为可利用的 JNDI 注入"), len(lookups), len(rules)),
+				Found:  true, Result: fmt.Sprintf(i18n.T("检测到 JNDI 注入风险 (%d 个 lookup)"), len(lookups)),
 			}))
 		}
 		// sqli/xss：按解析出的参数值（query/form/json/cookie/请求头）检测，
@@ -339,7 +340,7 @@ func detectRisk(exs []*nuclei.Exchange) gin.H {
 			hdrs[strings.ToLower(h.Name)] = h.Value
 		}
 		for _, hit := range inject.Scan(e.URI, e.ReqBody, hdrs) {
-			detail := fmt.Sprintf("参数 %s，值【%s】，%s",
+			detail := fmt.Sprintf(i18n.T("参数 %s，值【%s】，%s"),
 				hit.Location(), trunc(hit.Point.Value, 120), hit.Detail)
 			if hit.Engine == "sqli" {
 				items = append(items, at(riskItem{
@@ -415,11 +416,11 @@ type GenPcapReq struct {
 func GenPcap(c *gin.Context) {
 	var r GenPcapReq
 	if err := c.ShouldBindJSON(&r); err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if r.ReqData == "" && r.ResData == "" {
-		msg.ResultFailed(c, "无内容")
+		msg.ResultFailed(c, i18n.T("无内容"))
 		return
 	}
 	// httpstream 粘贴时自动拆分全部会话，逐个会话串行写入同一连接序列不合适，

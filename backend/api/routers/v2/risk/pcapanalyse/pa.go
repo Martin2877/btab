@@ -17,6 +17,7 @@ import (
 	"github.com/Martin2877/blue-team-box/engine/vuln"
 	"github.com/Martin2877/blue-team-box/pkg/db"
 	"github.com/Martin2877/blue-team-box/pkg/file"
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/unknwon/com"
@@ -47,6 +48,11 @@ func Get(c *gin.Context) {
 
 	page, pageSize = msg.NormalizePageParams(page, pageSize)
 	infos := db.GetPcapAnalyses(page, pageSize, &field)
+	for i := range infos {
+		if infos[i].ForeignStrategy != nil {
+			infos[i].ForeignStrategy.Name = i18n.T(infos[i].ForeignStrategy.Name)
+		}
+	}
 	total := db.GetPcapAnalyseTotal(&field)
 	tableResult := TableResult{Page: page, PageSize: pageSize, List: infos}
 	tableResult.PageCount = msg.PageCount(total, pageSize)
@@ -138,21 +144,21 @@ func firstNonEmpty(a, b string) string {
 func Submit(c *gin.Context) {
 	t, err := parseTask(c)
 	if err != nil {
-		msg.ResultFailed(c, "参数不合法: "+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if t.Name == "" {
-		msg.ResultFailed(c, "参数不合法: 缺少任务名称")
+		msg.ResultFailed(c, i18n.T("参数不合法: 缺少任务名称"))
 		return
 	}
 	pcapInfo := db.GetPcap(t.Pcap)
 	if pcapInfo.Id <= 0 {
-		msg.ResultFailed(c, "流量包不存在")
+		msg.ResultFailed(c, i18n.T("流量包不存在"))
 		return
 	}
 	filePath := filepath.Join(pluginpcap.Dir(), filepath.Base(pcapInfo.Name))
 	if !file.Exists(filePath) {
-		msg.ResultFailed(c, "流量包文件未保存在服务端 stores/pcap 目录，请改用 /api/analyze/pcap_detect 上传检测")
+		msg.ResultFailed(c, i18n.T("流量包文件未保存在服务端 stores/pcap 目录，请改用 /api/analyze/pcap_detect 上传检测"))
 		return
 	}
 
@@ -161,22 +167,22 @@ func Submit(c *gin.Context) {
 	for _, sid := range t.Strategy {
 		s := db.GetStrategy(sid)
 		if s.Id <= 0 {
-			msg.ResultFailed(c, "检测策略不存在")
+			msg.ResultFailed(c, i18n.T("检测策略不存在"))
 			return
 		}
 		ids = append(ids, s.Name)
-		names = append(names, s.Name)
+		names = append(names, i18n.T(s.Name))
 	}
 
 	desc := strings.Join(names, ",")
 	if desc == "" {
-		desc = "全部策略"
+		desc = i18n.T("全部策略")
 	}
 	if t.Nuclei {
-		desc += ",nuclei规则检测"
+		desc += i18n.T(",nuclei规则检测")
 	}
 	if t.Session {
-		desc += ",跨会话分析"
+		desc += i18n.T(",跨会话分析")
 	}
 	pa := db.PcapAnalyse{
 		Uuid:        uuid.NewString(),
@@ -246,7 +252,7 @@ func run(id int, filePath string, ids []string, useNuclei, useSession, allSelect
 	update := db.PcapAnalyse{State: db.PAStateFinish}
 	if err != nil {
 		update.State = db.PAStateFailed
-		update.Result = fmt.Sprintf(`[{"name":"检测失败","desc":%q}]`, err.Error())
+		update.Result = fmt.Sprintf(`[{"name":%q,"desc":%q}]`, i18n.T("检测失败"), err.Error())
 	} else {
 		events := []pcapjs.Event{}
 		errMap := map[string][]string{} // 相同错误聚合，避免刷屏
@@ -264,9 +270,9 @@ func run(id int, filePath string, ids []string, useNuclei, useSession, allSelect
 		for _, e := range errMsgs {
 			ss := errMap[e]
 			events = append(events, pcapjs.Event{
-				Name:   "策略执行失败",
-				Desc:   fmt.Sprintf("%d 个策略执行失败（%s）: %s", len(ss), strings.Join(ss, ", "), e),
-				Engine: "行为脚本",
+				Name:   i18n.T("策略执行失败"),
+				Desc:   i18n.Tf("%d 个策略执行失败（%s）: %s", len(ss), strings.Join(ss, ", "), e),
+				Engine: i18n.T("行为脚本"),
 			})
 		}
 		events = append(events, extraEvents...)
@@ -281,7 +287,7 @@ func run(id int, filePath string, ids []string, useNuclei, useSession, allSelect
 func Progress(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Query("id"))
 	if id <= 0 {
-		msg.ResultFailed(c, "参数不合法: 缺少 id")
+		msg.ResultFailed(c, i18n.T("参数不合法: 缺少 id"))
 		return
 	}
 	if v, ok := paProgressMap.Load(id); ok {
@@ -314,16 +320,16 @@ func Delete(c *gin.Context) {
 	//fmt.Println(paJson)
 	err := c.ShouldBindJSON(&paJson)
 	if err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if db.ExistPcapAnalyseById(paJson.Id) {
 		// 删除数据库
 		db.DeletePcapAnalyse(paJson.Id)
-		msg.ResultSuccess(c, "删除成功")
+		msg.ResultSuccess(c, i18n.T("删除成功"))
 		return
 	} else {
-		msg.ResultFailed(c, "删除失败")
+		msg.ResultFailed(c, i18n.T("删除失败"))
 		return
 	}
 }
@@ -342,7 +348,7 @@ func evSuffix(ev []string) string {
 	var parts []string
 	for i, e := range ev {
 		if i >= 3 {
-			parts = append(parts, fmt.Sprintf("等 %d 项", len(ev)))
+			parts = append(parts, fmt.Sprintf(i18n.T("等 %d 项"), len(ev)))
 			break
 		}
 		if len(e) > 120 {
@@ -350,7 +356,26 @@ func evSuffix(ev []string) string {
 		}
 		parts = append(parts, e)
 	}
-	return "，响应命中 " + strings.Join(parts, "；")
+	return i18n.T("，响应命中 ") + strings.Join(parts, i18n.T("；"))
+}
+
+// NucleiEvent 将一条 nuclei 检出转换为通用事件：扁平字段（name/desc/severity 等）+
+// Event.Nuclei 结构化细节（请求行/matcher/响应证据/提取值），供前端富展示。
+// 流量包检测任务与一键分析任务共用。
+func NucleiEvent(f nuclei.Finding) pcapjs.Event {
+	return pcapjs.Event{
+		Strategy: "nuclei", Name: f.Name,
+		Severity: f.Severity,
+		Desc:     fmt.Sprintf(i18n.T("模板 %s，%s %s，帧 %d%s"), f.TemplateID, f.Method, f.URI, f.ReqFrame, evSuffix(f.RespEvidence)),
+		Engine:   "nuclei", Rule: f.TemplateID,
+		Src: []string{f.Src}, Dst: []string{f.Dst},
+		Nuclei: &pcapjs.NucleiHit{
+			Host: f.Host, Method: f.Method, URI: f.URI, Status: f.Status,
+			ReqFrame: f.ReqFrame, RespFrame: f.RespFrame,
+			Tags: f.Tags, Description: f.Description, Reference: f.Reference,
+			Matchers: f.Matchers, RespEvidence: f.RespEvidence, Extracted: f.Extracted,
+		},
+	}
 }
 
 // nucleiDetectEvents 用数据库中启用的 nuclei 模板 + 跨会话关联引擎检测流量，转换为通用事件
@@ -364,55 +389,49 @@ func nucleiDetectEvents(filePath string, useNuclei, useSession bool, report func
 			report(stage)
 		}
 	}
-	tell("加载 nuclei 模板缓存…")
+	tell(i18n.T("加载 nuclei 模板缓存…"))
 	eng, loadErrs := vuln.Load()
 	for _, err := range loadErrs {
-		out = append(out, pcapjs.Event{Strategy: "nuclei", Name: "模板加载失败", Desc: err.Error(), Engine: "nuclei"})
+		out = append(out, pcapjs.Event{Strategy: "nuclei", Name: i18n.T("模板加载失败"), Desc: err.Error(), Engine: "nuclei"})
 	}
-	tell("提取 HTTP 交互…")
+	tell(i18n.T("提取 HTTP 交互…"))
 	exs, err := nuclei.LoadExchanges(filePath)
 	if err != nil {
 		if useNuclei && len(eng.Templates) > 0 {
-			out = append(out, pcapjs.Event{Strategy: "nuclei", Name: "HTTP 流量提取失败", Desc: err.Error(), Engine: "nuclei"})
+			out = append(out, pcapjs.Event{Strategy: "nuclei", Name: i18n.T("HTTP 流量提取失败"), Desc: err.Error(), Engine: "nuclei"})
 		}
 		return out
 	}
 	if !useNuclei {
 		eng = nuclei.New()
 	} else if len(eng.Templates) == 0 {
-		out = append(out, pcapjs.Event{Strategy: "nuclei", Name: "nuclei 规则检测", Desc: "未启用模板，在「检测引擎-漏洞检测引擎」上传并启用后生效", Engine: "nuclei"})
+		out = append(out, pcapjs.Event{Strategy: "nuclei", Name: i18n.T("nuclei 规则检测"), Desc: i18n.T("未启用模板，在「检测引擎-漏洞检测引擎」上传并启用后生效"), Engine: "nuclei"})
 	}
 	if len(eng.Templates) > 0 {
 		// With() 返回的是引擎副本，挂载进度回调不影响共享缓存
 		eng.Progress = func(stage string) {
-			tell("nuclei 规则检测 " + stage)
+			tell(i18n.T("nuclei 规则检测 ") + stage)
 		}
 	}
 	for _, f := range eng.Detect(exs) {
-		out = append(out, pcapjs.Event{
-			Strategy: "nuclei", Name: fmt.Sprintf("[%s] %s", f.Severity, f.Name),
-			Severity: f.Severity,
-			Desc:     fmt.Sprintf("模板 %s，%s %s，帧 %d%s", f.TemplateID, f.Method, f.URI, f.ReqFrame, evSuffix(f.RespEvidence)),
-			Engine:   "nuclei", Rule: f.TemplateID,
-			Src: []string{f.Src}, Dst: []string{f.Dst},
-		})
+		out = append(out, NucleiEvent(f))
 	}
 	if !useSession {
 		return out
 	}
-	tell("跨会话关联分析")
+	tell(i18n.T("跨会话关联分析"))
 	for _, f := range session.Analyze(exs) {
 		desc := f.Detail
 		for _, d := range f.Decoded {
 			if len(desc) < 500 {
-				desc += fmt.Sprintf(" | 帧%d %s[%s]: %.200s", d.Frame, d.Direction, d.Chain, d.Plain)
+				desc += fmt.Sprintf(i18n.T(" | 帧%d %s[%s]: %.200s"), d.Frame, d.Direction, d.Chain, d.Plain)
 			}
 		}
 		out = append(out, pcapjs.Event{
-			Strategy: "session", Name: fmt.Sprintf("[%s] %s", f.Severity, f.Title),
+			Strategy: "session", Name: f.Title,
 			Severity: f.Severity,
 			Desc:     desc,
-			Engine:   "会话关联", Rule: f.Type,
+			Engine:   i18n.T("会话关联"), Rule: f.Type,
 			Src: []string{f.Src}, Dst: []string{f.Host},
 		})
 	}

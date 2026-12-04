@@ -1,6 +1,7 @@
 package webshell
 
 import (
+	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"github.com/Martin2877/blue-team-box/api/msg"
 	localwebshell "github.com/Martin2877/blue-team-box/engine/local/webshell"
 	"github.com/Martin2877/blue-team-box/pkg/db"
@@ -44,24 +45,24 @@ func Submit(c *gin.Context) {
 	paJson := db.RiskWebshell{}
 	err := c.ShouldBindJSON(&paJson)
 	if err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	paJson.ForeignWebshell = &db.Webshell{}
 	*paJson.ForeignWebshell = db.GetWebshell(paJson.Webshell)
 	if paJson.ForeignWebshell.Id <= 0 {
-		msg.ResultFailed(c, "webshell 不存在")
+		msg.ResultFailed(c, i18n.T("webshell 不存在"))
 		return
 	}
 
 	// 从数据库读取样本内容
 	content, err := paJson.ForeignWebshell.GetContent()
 	if err != nil {
-		msg.ResultFailed(c, "webshell 内容读取失败")
+		msg.ResultFailed(c, i18n.T("webshell 内容读取失败"))
 		return
 	}
 	if len(content) == 0 {
-		msg.ResultFailed(c, "无检测内容")
+		msg.ResultFailed(c, i18n.T("无检测内容"))
 		return
 	}
 
@@ -71,7 +72,7 @@ func Submit(c *gin.Context) {
 	paJson.Code = res.Code
 	paJson.Result = res.Result
 	db.AddRiskWebshell(paJson)
-	msg.ResultSuccess(c, "检测完成")
+	msg.ResultSuccess(c, i18n.T("检测完成"))
 	return
 }
 
@@ -84,11 +85,11 @@ func SubmitOnce(c *gin.Context) {
 	paJson := WebshellOnce{}
 	err := c.ShouldBindJSON(&paJson)
 	if err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if paJson.Webshell == "" {
-		msg.ResultFailed(c, "无检测内容")
+		msg.ResultFailed(c, i18n.T("无检测内容"))
 		return
 	}
 	jres, err := localwebshell.SubmitOnce(paJson.Webshell)
@@ -104,16 +105,16 @@ func Delete(c *gin.Context) {
 	paJson := db.RiskWebshell{}
 	err := c.ShouldBindJSON(&paJson)
 	if err != nil {
-		msg.ResultFailed(c, "参数不合法:"+err.Error())
+		msg.ResultFailed(c, i18n.T("参数不合法: ")+err.Error())
 		return
 	}
 	if db.ExistRiskWebshellById(paJson.Id) {
 		// 删除数据库
 		db.DeleteRiskWebshell(paJson.Id)
-		msg.ResultSuccess(c, "删除成功")
+		msg.ResultSuccess(c, i18n.T("删除成功"))
 		return
 	} else {
-		msg.ResultFailed(c, "删除失败")
+		msg.ResultFailed(c, i18n.T("删除失败"))
 		return
 	}
 }

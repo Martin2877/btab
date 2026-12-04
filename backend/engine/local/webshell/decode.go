@@ -28,14 +28,14 @@ type decodeNode struct {
 }
 
 var (
-	reBase64Long   = regexp.MustCompile(`[A-Za-z0-9+/]{40,}={0,2}`)
-	reHexLong      = regexp.MustCompile(`(?:\\x[0-9a-fA-F]{2}){8,}|(?:0x[0-9a-fA-F]{2}){8,}|(?:[0-9a-fA-F]{2}){24,}`)
-	reURLEncoded   = regexp.MustCompile(`(?:%[0-9a-fA-F]{2}){6,}`)
-	reOctal        = regexp.MustCompile(`(?:\\[0-7]{3}){6,}`)
-	reChrChain     = regexp.MustCompile(`(?i)(?:chr\s*\(\s*\d+\s*\)\s*[.&]?\s*){4,}`)
-	reCharCodeJsp  = regexp.MustCompile(`(?i)(?:String\.fromCharCode\s*\([^)]*\)|\\u[0-9a-fA-F]{4})`)
-	reLooksBase64  = regexp.MustCompile(`^[A-Za-z0-9+/\s]+={0,2}$`)
-	reMostlyPrint  = regexp.MustCompile(`[^\x20-\x7e\r\n\t]`)
+	reBase64Long  = regexp.MustCompile(`[A-Za-z0-9+/]{40,}={0,2}`)
+	reHexLong     = regexp.MustCompile(`(?:\\x[0-9a-fA-F]{2}){8,}|(?:0x[0-9a-fA-F]{2}){8,}|(?:[0-9a-fA-F]{2}){24,}`)
+	reURLEncoded  = regexp.MustCompile(`(?:%[0-9a-fA-F]{2}){6,}`)
+	reOctal       = regexp.MustCompile(`(?:\\[0-7]{3}){6,}`)
+	reChrChain    = regexp.MustCompile(`(?i)(?:chr\s*\(\s*\d+\s*\)\s*[.&]?\s*){4,}`)
+	reCharCodeJsp = regexp.MustCompile(`(?i)(?:String\.fromCharCode\s*\([^)]*\)|\\u[0-9a-fA-F]{4})`)
+	reLooksBase64 = regexp.MustCompile(`^[A-Za-z0-9+/\s]+={0,2}$`)
+	reMostlyPrint = regexp.MustCompile(`[^\x20-\x7e\r\n\t]`)
 )
 
 // isGzip 判断 gzip 魔数
