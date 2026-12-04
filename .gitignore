@@ -200,3 +200,5 @@ test/
 backend/btab_*
 
 /docs/temp/
+
+.devin
