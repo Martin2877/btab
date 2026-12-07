@@ -117,6 +117,19 @@ export function delPcapTableList(params) {
   });
 }
 
+// Wireshark 风格流量视图数据
+export function getPcapFlows(params) {
+  return http.request({
+    url: '/stores/pcap/flows',
+    method: 'get',
+    params,
+  });
+}
+
+export function getPcapDownloadUrl(id: number) {
+  return `/api/stores/pcap/download?id=${id}`;
+}
+
 
 // ====================================
 //   Payload

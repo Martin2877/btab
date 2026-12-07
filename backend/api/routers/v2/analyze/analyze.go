@@ -232,6 +232,9 @@ type FlowDetection struct {
 type FlowItem struct {
 	Frame         int             `json:"frame"`
 	Time          string          `json:"time"`
+	Length        string          `json:"length,omitempty"`
+	Protocol      string          `json:"protocol,omitempty"`
+	Info          string          `json:"info,omitempty"`
 	SrcIP         string          `json:"src_ip"`
 	SrcPort       string          `json:"src_port"`
 	DstIP         string          `json:"dst_ip"`
@@ -350,8 +353,8 @@ func Pcap(c *gin.Context) {
 }
 
 var defaultPcapFields = []string{
-	"frame.number", "frame.time",
-	"ip.src", "tcp.srcport", "ip.dst", "tcp.dstport", "tcp.stream",
+	"frame.number", "frame.time", "frame.time_epoch", "frame.len", "_ws.col.Protocol", "_ws.col.Info", "_ws.col.Source", "_ws.col.Destination",
+	"ip.src", "ipv6.src", "tcp.srcport", "udp.srcport", "ip.dst", "ipv6.dst", "tcp.dstport", "udp.dstport", "tcp.stream",
 	"http.request.method", "http.request.uri", "http.host",
 	"http.user_agent", "http.cookie", "http.x_forwarded_for",
 	"http.referer", "http.content_type", "http.file_data",
@@ -379,6 +382,14 @@ func analyzePcapFlows(filePath, filter string, extraFields []string) ([]*FlowIte
 	flows := make([]*FlowItem, 0, len(packets.Array()))
 	for _, p := range packets.Array() {
 		get := func(k string) string { return p.Get(k + ".0").String() }
+		first := func(keys ...string) string {
+			for _, k := range keys {
+				if v := get(k); v != "" {
+					return v
+				}
+			}
+			return ""
+		}
 		var bodyBuilder strings.Builder
 		for _, fd := range p.Get("http\\.file_data").Array() {
 			if b, err := hex.DecodeString(fd.String()); err == nil {
@@ -388,13 +399,23 @@ func analyzePcapFlows(filePath, filter string, extraFields []string) ([]*FlowIte
 			}
 		}
 		frame, _ := strconv.Atoi(get("frame\\.number"))
+		pktTime := get("frame\\.time")
+		if epoch := get("frame\\.time_epoch"); epoch != "" {
+			if sec, err := strconv.ParseFloat(epoch, 64); err == nil {
+				whole := int64(sec)
+				pktTime = time.Unix(whole, int64((sec-float64(whole))*1e9)).UTC().Format("2006-01-02 15:04:05.000")
+			}
+		}
 		flows = append(flows, &FlowItem{
 			Frame:         frame,
-			Time:          get("frame\\.time"),
-			SrcIP:         get("ip\\.src"),
-			SrcPort:       get("tcp\\.srcport"),
-			DstIP:         get("ip\\.dst"),
-			DstPort:       get("tcp\\.dstport"),
+			Time:          pktTime,
+			Length:        get("frame\\.len"),
+			Protocol:      get("_ws\\.col\\.protocol"),
+			Info:          get("_ws\\.col\\.info"),
+			SrcIP:         first("ip\\.src", "ipv6\\.src", "_ws\\.col\\.def_src"),
+			SrcPort:       first("tcp\\.srcport", "udp\\.srcport"),
+			DstIP:         first("ip\\.dst", "ipv6\\.dst", "_ws\\.col\\.def_dst"),
+			DstPort:       first("tcp\\.dstport", "udp\\.dstport"),
 			Stream:        get("tcp\\.stream"),
 			Method:        get("http\\.request\\.method"),
 			Host:          get("http\\.host"),

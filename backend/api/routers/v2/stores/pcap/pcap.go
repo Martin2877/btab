@@ -1,6 +1,7 @@
 package pcap
 
 import (
+	"github.com/Martin2877/blue-team-box/api/routers/v2/analyze"
 	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	"io"
 	"mime/multipart"
@@ -177,4 +178,68 @@ func Delete(c *gin.Context) {
 		return
 	}
 	msg.ResultFailed(c, i18n.T("删除失败"))
+}
+
+// Flows 返回仓库 pcap 的 Wireshark 风格流量视图数据。
+// GET /api/stores/pcap/flows?id=1&filter=all&detect=1
+// 与 /api/analyze/pcap 复用同一 tshark 提取/检测管线，但不向 Web 暴露服务端文件路径。
+func Flows(c *gin.Context) {
+	id := com.StrTo(c.Query("id")).MustInt()
+	p := db.GetPcap(id)
+	if p.Id == 0 {
+		msg.ResultFailed(c, i18n.T("流量包不存在"))
+		return
+	}
+	path := filepath.Join(pluginpcap.Dir(), filepath.Base(p.Name))
+	if !file.Exists(path) {
+		msg.ResultFailed(c, i18n.T("流量包文件不存在"))
+		return
+	}
+	filter := c.DefaultQuery("filter", "all")
+	detect := c.DefaultQuery("detect", "1") != "0"
+	flows, err := analyze.PcapFlows(path, filter, nil, detect, nil)
+	if err != nil {
+		msg.ResultFailed(c, err.Error())
+		return
+	}
+	hits := 0
+	attackKinds := map[string]bool{}
+	for _, f := range flows {
+		if len(f.Detections) > 0 {
+			hits++
+			for _, d := range f.Detections {
+				attackKinds[d.Type] = true
+			}
+		}
+	}
+	kinds := make([]string, 0, len(attackKinds))
+	for k := range attackKinds {
+		kinds = append(kinds, k)
+	}
+	msg.ResultSuccess(c, gin.H{
+		"item": p,
+		"summary": gin.H{
+			"total_flows":    len(flows),
+			"detected_flows": hits,
+			"attack_types":   kinds,
+			"filter":         filter,
+		},
+		"flows": flows,
+	})
+}
+
+// Download 下载仓库中的原始 pcap 文件。
+func Download(c *gin.Context) {
+	id := com.StrTo(c.Query("id")).MustInt()
+	p := db.GetPcap(id)
+	if p.Id == 0 {
+		msg.ResultFailed(c, i18n.T("流量包不存在"))
+		return
+	}
+	path := filepath.Join(pluginpcap.Dir(), filepath.Base(p.Name))
+	if !file.Exists(path) {
+		msg.ResultFailed(c, i18n.T("流量包文件不存在"))
+		return
+	}
+	c.FileAttachment(path, p.Name)
 }

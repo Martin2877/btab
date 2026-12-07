@@ -69,7 +69,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, unref, computed, onMounted } from 'vue';
+  import { ref, unref, computed, onMounted, onUnmounted } from 'vue';
   import { Logo } from './components/Logo';
   import { TabsView } from './components/TagsView';
   import { MainView } from './components/Main';
@@ -189,6 +189,10 @@
     window['$loading'] = useLoadingBar();
     window['$loading'].finish();
   });
+
+  onUnmounted(() => {
+    window.removeEventListener('resize', watchWidth);
+  });
 </script>
 
 <style lang="less">
@@ -273,5 +277,11 @@
 
   .noMultiTabs {
     padding-top: 0;
+  }
+
+  @media (max-width: 768px) {
+    .layout-content-main {
+      margin: 0 6px 8px;
+    }
   }
 </style>

@@ -25,6 +25,8 @@
     "lint:stylelint": "stylelint --fix \"**/*.{vue,less,postcss,css,scss}\" --cache --cache-location node_modules/.cache/stylelint/",
     "lint:lint-staged": "lint-staged -c ./.husky/lintstagedrc.js",
     "lint:pretty": "pretty-quick --staged",
+    "test": "npm run test:unit",
+    "test:unit": "esno tests/format.test.ts && esno tests/locales.test.ts",
     "test prod gzip": "http-server dist --cors --gzip -c-1"
   },
   "dependencies": {

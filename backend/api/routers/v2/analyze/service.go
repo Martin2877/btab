@@ -324,7 +324,10 @@ func EngineRun(query string) (string, error) { return engineRun(query) }
 // PcapFlows 提取 pcap 中的 HTTP 会话并按需做载荷检测（CLI/TUI 与 HTTP API 共用）
 func PcapFlows(filePath, filter string, extraFields []string, detect bool, report func(done, total int)) ([]*FlowItem, error) {
 	if filter == "" {
-		filter = "http"
+		filter = "http" // 兼容既有 API/CLI：默认仍聚焦 HTTP；显式 all 表示全协议
+	}
+	if filter == "all" {
+		filter = ""
 	}
 	flows, err := analyzePcapFlows(filePath, filter, extraFields)
 	if err != nil {

@@ -5,14 +5,15 @@ html {
 }
 
 body {
-  font-family: Helvetica Neue, Helvetica, PingFang SC, Hiragino Sans GB, Microsoft YaHei,
-    '\5FAE\8F6F\96C5\9ED1', Arial, sans-serif;
-  line-height: 1.5;
-  color: #515a6e;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    PingFang SC, Hiragino Sans GB, Microsoft YaHei, '\5FAE\8F6F\96C5\9ED1', Arial, sans-serif;
+  line-height: 1.55;
+  color: #1e293b;
   font-size: 14px;
-  background-color: #f7f7f7;
+  background-color: #f1f5f9;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 //重置样式
@@ -126,4 +127,272 @@ body .n-modal {
 
 .n-layout-page-header {
   margin: 0 -10px;
+}
+
+:root {
+  --btab-primary: #2563eb;
+  --btab-primary-hover: #3b82f6;
+  --btab-cyan: #0891b2;
+  --btab-bg: #f1f5f9;
+  --btab-card: #ffffff;
+  --btab-border: #e2e8f0;
+  --btab-border-strong: #cbd5e1;
+  --btab-text: #0f172a;
+  --btab-text-secondary: #475569;
+  --btab-muted: #64748b;
+  --btab-sidebar-bg: #071426;
+  --btab-sidebar-bg-2: #0b1f3a;
+  --btab-sidebar-text: #94a3b8;
+  --btab-sidebar-active: #eaf2ff;
+  --btab-danger: #dc2626;
+  --btab-success: #059669;
+  --btab-warning: #d97706;
+  --btab-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --btab-shadow-md: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --btab-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+html.dark {
+  --btab-bg: #020617;
+  --btab-card: #0f172a;
+  --btab-border: #1e293b;
+  --btab-border-strong: #334155;
+  --btab-text: #e2e8f0;
+  --btab-text-secondary: #cbd5e1;
+  --btab-muted: #94a3b8;
+  --btab-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --btab-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+::selection {
+  color: #fff;
+  background: var(--btab-primary);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--btab-primary);
+  outline-offset: 2px;
+}
+
+body .n-button,
+body .n-input,
+body .n-select,
+body .n-card,
+body .n-tag,
+body .n-menu-item-content,
+body .n-tabs-tab {
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body .n-button {
+  font-weight: 500;
+}
+
+body .n-button:not(.n-button--disabled) {
+  cursor: pointer;
+}
+
+body .n-card {
+  border: 1px solid var(--btab-border);
+  border-radius: 12px;
+  box-shadow: var(--btab-shadow-sm);
+}
+
+body .proCard {
+  border-radius: 12px;
+
+  > .n-card__content {
+    padding: 20px;
+
+    &:first-child {
+      padding-top: 20px;
+    }
+  }
+}
+
+body .n-card-header {
+  border-bottom: 1px solid var(--btab-border);
+}
+
+body .n-card-header__main {
+  font-weight: 650;
+  color: var(--btab-text);
+}
+
+body .n-input--focus,
+body .n-input:focus-within,
+body .n-base-selection--focus,
+body .n-base-selection:focus-within {
+  box-shadow: var(--btab-focus-ring);
+}
+
+body .n-data-table {
+  border-radius: 10px;
+}
+
+body .n-data-table-th {
+  color: var(--btab-text-secondary);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+body .n-data-table-td {
+  color: var(--btab-text-secondary);
+}
+
+body .n-data-table-tr:hover .n-data-table-td {
+  background: #f8fafc;
+}
+
+body .n-layout-header {
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+html.dark body .n-layout-header {
+  background: rgba(15, 23, 42, 0.86);
+  border-bottom-color: var(--btab-border);
+}
+
+body .layout-sider {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(37, 99, 235, 0.28), transparent 34%),
+    linear-gradient(180deg, var(--btab-sidebar-bg-2) 0%, var(--btab-sidebar-bg) 42%, #050b16 100%);
+  box-shadow: 6px 0 24px rgba(2, 6, 23, 0.2);
+}
+
+body .layout-sider .logo {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+body .layout-sider .logo .title {
+  color: #f8fafc;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+body .layout-sider .n-menu {
+  padding: 10px 8px 18px;
+  background: transparent;
+}
+
+body .layout-sider .n-menu .n-menu-item-content {
+  margin: 3px 0;
+  border-radius: 9px;
+}
+
+body .layout-sider .n-menu .n-menu-item-content:not(.n-menu-item-content--selected):hover {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+body .layout-sider .n-menu .n-menu-item-content--selected {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.96), rgba(8, 145, 178, 0.86));
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.26);
+}
+
+body .layout-sider .n-menu .n-menu-item-content--selected::before {
+  border-radius: 9px;
+}
+
+body .layout-content {
+  background:
+    radial-gradient(circle at 82% -10%, rgba(37, 99, 235, 0.06), transparent 28%),
+    var(--btab-bg);
+}
+
+html.dark body .layout-content {
+  background: var(--btab-bg);
+}
+
+body .n-tag {
+  font-weight: 550;
+}
+
+body .n-alert {
+  border-radius: 10px;
+}
+
+body .n-modal,
+body .n-dialog {
+  border-radius: 14px;
+}
+
+body .n-descriptions-table-header {
+  color: var(--btab-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+body .n-descriptions-table-content {
+  color: var(--btab-text-secondary);
+  word-break: break-word;
+}
+
+body pre,
+body code,
+body .mono {
+  font-family: 'JetBrains Mono', 'Fira Code', SFMono-Regular, Menlo, Consolas,
+    'Liberation Mono', monospace;
+}
+
+body *::-webkit-scrollbar-track-piece {
+  background: transparent;
+}
+
+body *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+body *::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 999px;
+}
+
+body *::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+html.dark body *::-webkit-scrollbar-thumb {
+  background-color: #475569;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media (max-width: 768px) {
+  body .proCard > .n-card__content {
+    padding: 14px;
+  }
+
+  body .n-descriptions-table,
+  body .n-descriptions-table tbody,
+  body .n-descriptions-table-row,
+  body .n-descriptions-table-header,
+  body .n-descriptions-table-content {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  body .n-descriptions-table-header {
+    padding: 10px 12px 2px;
+    border-bottom: 0 !important;
+  }
+
+  body .n-descriptions-table-content {
+    padding: 2px 12px 10px;
+  }
 }

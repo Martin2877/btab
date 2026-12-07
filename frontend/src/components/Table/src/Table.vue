@@ -29,7 +29,7 @@
             <n-switch v-model:value="isStriped" @update:value="setStriped" />
           </div>
         </template>
-        <span>表格斑马纹</span>
+        <span>{{ t('表格斑马纹') }}</span>
       </n-tooltip>
       <n-divider vertical />
 
@@ -42,7 +42,7 @@
             </n-icon>
           </div>
         </template>
-        <span>刷新</span>
+        <span>{{ t('刷新') }}</span>
       </n-tooltip>
 
       <!--密度-->
@@ -61,7 +61,7 @@
             </n-dropdown>
           </div>
         </template>
-        <span>密度</span>
+        <span>{{ t('密度') }}</span>
       </n-tooltip>
 
       <!--表格设置单独抽离成组件-->
@@ -113,24 +113,7 @@
   import { getViewportOffset } from '@/utils/domUtils';
   import { useWindowSizeFn } from '@/hooks/event/useWindowSizeFn';
   import { isBoolean } from '@/utils/is';
-
-  const densityOptions = [
-    {
-      type: 'menu',
-      label: '紧凑',
-      key: 'small',
-    },
-    {
-      type: 'menu',
-      label: '默认',
-      key: 'medium',
-    },
-    {
-      type: 'menu',
-      label: '宽松',
-      key: 'large',
-    },
-  ];
+  import { t } from '@/locales';
 
   export default defineComponent({
     components: {
@@ -186,6 +169,12 @@
         tableSize: unref(getProps as any).size || 'medium',
         isColumnSetting: false,
       });
+
+      const densityOptions = computed(() => [
+        { type: 'menu', label: t('紧凑'), key: 'small' },
+        { type: 'menu', label: t('默认'), key: 'medium' },
+        { type: 'menu', label: t('宽松'), key: 'large' },
+      ]);
 
       //页码切换
       function updatePage(page) {
@@ -296,6 +285,7 @@
         getBindValues,
         getDataSource,
         densityOptions,
+        t,
         reload,
         densitySelect,
         updatePage,

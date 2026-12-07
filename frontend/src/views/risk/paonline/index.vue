@@ -75,7 +75,7 @@
 
           <!-- <n-form-item label="检测项" path="item">
             <n-select
-              placeholder="请选择检测项"
+              :placeholder="$t('请选择检测项')"
               label-field="label"
               value-field="value"
               children-field="children"

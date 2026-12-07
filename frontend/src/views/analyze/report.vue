@@ -1,18 +1,43 @@
 <template>
   <n-card :bordered="false" class="proCard">
-    <n-space align="center" style="margin-bottom: 14px">
-      <n-button size="small" @click="goBack">{{ $t('report.back') }}</n-button>
-      <n-h4 style="margin: 0">{{ task.name || $t('report.title') }}</n-h4>
-      <n-tag v-if="task.state === 1" type="info" :bordered="false">{{ $t('report.running') }}</n-tag>
-      <n-tag v-else-if="task.state === 4 && task.risk" type="error" :bordered="false">{{
-        $t('report.riskFound')
-      }}</n-tag>
-      <n-tag v-else-if="task.state === 4" type="success" :bordered="false">{{
-        $t('report.noRisk')
-      }}</n-tag>
-      <n-tag v-else type="error" :bordered="false">{{ $t('report.failed') }}</n-tag>
-      <span class="muted">{{ fmtTime(task.CreatedAt) }}</span>
-    </n-space>
+    <div class="report-hero" :class="{ risk: task.risk }">
+      <div class="report-hero-main">
+        <n-button size="small" secondary @click="goBack">{{ $t('report.back') }}</n-button>
+        <div class="report-title-wrap">
+          <div class="report-kicker">{{ $t('report.kicker') }}</div>
+          <h2>{{ task.name || $t('report.title') }}</h2>
+          <div class="report-submeta">
+            <n-tag v-if="task.state === 1" type="info" size="small" :bordered="false">{{ $t('report.running') }}</n-tag>
+            <n-tag v-else-if="task.state === 4 && task.risk" type="error" size="small" :bordered="false">{{ $t('report.riskFound') }}</n-tag>
+            <n-tag v-else-if="task.state === 4" type="success" size="small" :bordered="false">{{ $t('report.noRisk') }}</n-tag>
+            <n-tag v-else type="error" size="small" :bordered="false">{{ $t('report.failed') }}</n-tag>
+            <span class="muted">{{ fmtTime(task.CreatedAt) }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="report-actions">
+        <n-button size="small" secondary @click="downloadReport">{{ $t('report.download') }}</n-button>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card" :class="task.risk ? 'danger' : 'safe'">
+        <span>{{ $t('report.verdictLabel') }}</span>
+        <strong>{{ task.risk ? $t('report.riskFound') : $t('report.noRisk') }}</strong>
+      </div>
+      <div class="summary-card">
+        <span>{{ $t('report.events') }}</span>
+        <strong>{{ (report.events || []).length }}</strong>
+      </div>
+      <div class="summary-card">
+        <span>{{ $t('report.typesLabel') }}</span>
+        <strong>{{ (report.types || []).length }}</strong>
+      </div>
+      <div class="summary-card">
+        <span>{{ $t('report.flowsLabel') }}</span>
+        <strong>{{ report.flows || 0 }}</strong>
+      </div>
+    </div>
 
     <n-card v-if="progress?.running" size="small" style="margin-bottom: 14px">
       <n-space align="center" :wrap-item="false" style="width: 100%">
@@ -69,13 +94,13 @@
               ? 'default'
               : 'success'
           "
-          :title="s.name"
+          :title="displayStepName(s)"
         >
           <div class="step-line">
             <n-tag size="tiny" :bordered="false" :type="stepTagType(s.status)">{{
               stepText(s.status)
             }}</n-tag>
-            <span class="step-detail">{{ s.detail }}</span>
+            <span class="step-detail">{{ displayStepDetail(s.detail) }}</span>
             <span class="muted" v-if="s.status !== 'running'">{{ s.ms }}ms</span>
             <n-spin v-else size="tiny" />
           </div>
@@ -100,11 +125,11 @@
         :show-icon="false"
         style="margin-bottom: 12px"
       >
-        {{ report.verdict || task.verdict || $t('report.noVerdict') }}
+        {{ displayVerdict(report.verdict || task.verdict) }}
       </n-alert>
       <n-space v-if="(report.types || []).length" size="small" style="margin-bottom: 12px">
         <n-tag v-for="t in report.types" :key="t" size="small" type="warning" :bordered="false">{{
-          t
+          displayType(t)
         }}</n-tag>
       </n-space>
       <n-alert
@@ -329,7 +354,8 @@
   import { SankeyChart } from 'echarts/charts';
   import { getAnalyzeTask, getAnalyzeMethods } from '@/api/analyze';
   import { useECharts } from '@/hooks/web/useECharts';
-  import { t, displayInputName } from '@/locales';
+  import { t, displayInputName, i18n } from '@/locales';
+  import { formatBytes, formatDateTime } from '@/utils/format';
 
   const route = useRoute();
   const router = useRouter();
@@ -545,18 +571,113 @@
   });
 
   function fmtSize(n: number) {
-    if (!n) return '0 B';
-    if (n < 1024) return n + ' B';
-    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
-    return (n / 1024 / 1024).toFixed(1) + ' MB';
+    return formatBytes(n);
   }
-  function fmtTime(t: string) {
-    if (!t) return '';
-    return t
-      .replace('T', ' ')
-      .replace(/\.\d+.*$/, '')
-      .replace(/\+\d+:\d+$/, '');
+  function fmtTime(value: string) {
+    return formatDateTime(value);
   }
+  function downloadReport() {
+    const payload = { task, report, exported_at: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `btab-report-${task.id || 'unknown'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+  // 后端报告按服务端语言生成；这里把历史英文步骤名/常见动态说明映射回前端当前语言。
+  const legacyStepNames: Record<string, string> = {
+    'Archive sample': '样本归档',
+    'Identify input': '输入识别',
+    'Payload detection': '载荷检测',
+    'nuclei rule detection': 'nuclei 检测',
+    'HTTP flow extraction': 'HTTP 会话提取',
+    'Behavior detection scripts': '行为脚本',
+    'nuclei rules & cross-session analysis': '规则与会话分析',
+    'Log parsing': '日志解析',
+    'URL rule detection': 'URL 规则',
+    'Log behavior analysis': '日志行为',
+    'loading nuclei template cache…': '加载 nuclei 模板缓存…',
+    'extracting HTTP exchanges…': '提取 HTTP 交互…',
+  };
+  const stepKeys: Record<string, string> = {
+    archive: '样本归档',
+    input: '输入识别',
+    payload: '载荷检测',
+    nuclei: 'nuclei 检测',
+    flow: 'HTTP 会话提取',
+    strategy: '行为脚本',
+    vuln_session: '规则与会话分析',
+    log_parse: '日志解析',
+    urlrules: 'URL 规则',
+    log_behavior: '日志行为',
+  };
+  function displayStepName(step: any): string {
+    const raw = String(step?.name || '');
+    if (step?.key && stepKeys[step.key]) return t(stepKeys[step.key]);
+    const nuclei = raw.match(/^(?:nuclei rule detection |nuclei 规则检测 )?(\d+)\/(\d+) templates .+? · interactions (\d+)\/(\d+)$/i);
+    if (nuclei) {
+      return t('nuclei 模板 {done}/{total} · 交互 {cur}/{max}', {
+        done: nuclei[1], total: nuclei[2], cur: nuclei[3], max: nuclei[4],
+      });
+    }
+    const nucleiPlain = raw.match(/^(?:nuclei rule detection |nuclei 规则检测 )?(\d+)\/(\d+) templates .+$/i);
+    if (nucleiPlain) return t('nuclei 模板 {done}/{total}', { done: nucleiPlain[1], total: nucleiPlain[2] });
+    return t(legacyStepNames[raw] || raw);
+  }
+  function displayStepDetail(detail: string): string {
+    const raw = String(detail || '');
+    if (!raw || i18n.global.locale.value !== 'zh-CN') return raw;
+    let m = raw.match(/^identical (pcap|log|payload) already in threat store/i);
+    if (m) {
+      const kind = { pcap: '流量包', log: '日志', payload: '载荷' }[m[1].toLowerCase()];
+      return `相同${kind}已存在`;
+    }
+    m = raw.match(/^extracted (\d+) HTTP flows, (\d+) with attack payloads/i);
+    if (m) return `提取 HTTP 会话 ${m[1]} 条，${m[2]} 条命中`;
+    m = raw.match(/^extracted (\d+) HTTP flows, no payload attacks/i);
+    if (m) return `提取 HTTP 会话 ${m[1]} 条，未命中`;
+    m = raw.match(/^ran (\d+) scripts(.*)$/i);
+    if (m) {
+      let out = `执行 ${m[1]} 个脚本`;
+      const rest = m[2] || '';
+      const failed = rest.match(/(\d+) failed/i);
+      const hit = rest.match(/(\d+) hit/i);
+      if (failed) out += `，${failed[1]} 个失败`;
+      if (hit) out += `，命中 ${hit[1]} 个`;
+      else if (/none hit/i.test(rest)) out += '，均未命中';
+      return out;
+    }
+    m = raw.match(/^nuclei: (\d+) findings, session: (\d+) findings/i);
+    if (m) return `nuclei 检出 ${m[1]} 条，跨会话检出 ${m[2]} 条`;
+    m = raw.match(/^(\d+) rules scanned (\d+) lines, (\d+) hits/i);
+    if (m) return `${m[1]} 条规则扫描 ${m[2]} 行，命中 ${m[3]} 处`;
+    m = raw.match(/^parsed (\d+) HTTP exchanges, nuclei found (\d+)/i);
+    if (m) return `解析 HTTP 交互 ${m[1]} 条，nuclei 检出 ${m[2]} 条`;
+    m = raw.match(/^parsed (\d+) HTTP exchanges, nuclei no hits/i);
+    if (m) return `解析 HTTP 交互 ${m[1]} 条，nuclei 未检出`;
+    return raw;
+  }
+
+  function localizeTypeText(raw: string): string {
+    return raw.replace(/strategy hit:/g, '策略命中:').replace(/session:/g, '会话:');
+  }
+  function displayType(v: string): string {
+    const raw = String(v || '');
+    return i18n.global.locale.value === 'zh-CN' ? localizeTypeText(raw) : raw;
+  }
+  function displayVerdict(v: string): string {
+    const raw = String(v || '');
+    if (!raw) return t('report.noVerdict');
+    if (i18n.global.locale.value !== 'zh-CN') return raw;
+    const localized = localizeTypeText(raw);
+    if (localized === 'No obvious risk found') return '未发现明显风险';
+    if (localized === 'Risk detected') return '检出风险';
+    if (localized.startsWith('Risk detected: ')) return '检出风险：' + localized.slice('Risk detected: '.length);
+    return localized;
+  }
+
   const stepText = (s: string) =>
     (({
       hit: t('检出'),
@@ -624,6 +745,121 @@
   .muted {
     font-size: 12px;
     color: #999;
+  }
+
+  .report-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 14px;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background:
+      radial-gradient(circle at 92% 0%, rgba(37, 99, 235, 0.1), transparent 30%),
+      linear-gradient(135deg, #ffffff, #f7faff);
+
+    &.risk {
+      border-color: rgba(220, 38, 38, 0.2);
+      background:
+        radial-gradient(circle at 92% 0%, rgba(220, 38, 38, 0.1), transparent 30%),
+        linear-gradient(135deg, #ffffff, #fff8f8);
+    }
+  }
+
+  .report-hero-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .report-title-wrap {
+    min-width: 0;
+
+    h2 {
+      margin: 3px 0 7px;
+      overflow-wrap: anywhere;
+      color: #0f172a;
+      font-size: 22px;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+  }
+
+  .report-kicker {
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .report-submeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .report-actions {
+    flex: none;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .summary-card {
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+
+    span {
+      display: block;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    strong {
+      display: block;
+      margin-top: 4px;
+      color: #0f172a;
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    &.danger strong {
+      color: #dc2626;
+    }
+
+    &.safe strong {
+      color: #059669;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .report-hero {
+      flex-direction: column;
+    }
+
+    .report-hero-main {
+      width: 100%;
+    }
+
+    .report-actions,
+    .report-actions .n-button {
+      width: 100%;
+    }
+
+    .summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   .sankey {
     width: 100%;

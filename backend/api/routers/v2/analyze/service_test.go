@@ -61,3 +61,18 @@ func TestFileInputTypes(t *testing.T) {
 		t.Fatal("binary file should be rejected")
 	}
 }
+
+func TestAnalysisStepKeyLocalizedNames(t *testing.T) {
+	cases := map[string]string{
+		"Archive sample":             "archive",
+		"HTTP flow extraction":       "flow",
+		"Behavior detection scripts": "strategy",
+		"nuclei rule detection":      "nuclei",
+		"Log behavior analysis":      "log_behavior",
+	}
+	for name, want := range cases {
+		if got := analysisStepKey(name); got != want {
+			t.Fatalf("analysisStepKey(%q)=%q want %q", name, got, want)
+		}
+	}
+}

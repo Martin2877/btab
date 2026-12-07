@@ -59,10 +59,35 @@ func MethodOptions() []gin.H {
 // ===== 报告结构 =====
 
 type Step struct {
-	Name   string `json:"name"`   // 步骤名称
-	Status string `json:"status"` // ok | hit | error | skip
-	Detail string `json:"detail"` // 一句话说明
+	Key    string `json:"key,omitempty"` // 稳定机器标识，供前端按当前语言重渲染
+	Name   string `json:"name"`          // 步骤名称（生成时服务端语言，兼容旧前端/CLI）
+	Status string `json:"status"`        // ok | hit | error | skip
+	Detail string `json:"detail"`        // 一句话说明
 	Ms     int64  `json:"ms"`
+}
+
+// canonicalStepKeys 以中文 msgid 为基准维护步骤 key；运行时按当前服务端语言反查。
+// 这样报告既有兼容旧客户端的自然语言 name，也有供 Web 前端重新翻译的稳定 key。
+var canonicalStepKeys = map[string]string{
+	"样本归档":        "archive",
+	"输入识别":        "input",
+	"载荷检测":        "payload",
+	"nuclei 规则检测": "nuclei",
+	"流量会话梳理":      "flow",
+	"行为检测脚本":      "strategy",
+	"漏洞规则与跨会话分析":  "vuln_session",
+	"日志解析梳理":      "log_parse",
+	"URL 规则检测":    "urlrules",
+	"日志行为分析":      "log_behavior",
+}
+
+func analysisStepKey(localizedName string) string {
+	for msgid, key := range canonicalStepKeys {
+		if localizedName == i18n.T(msgid) {
+			return key
+		}
+	}
+	return ""
 }
 
 type Report struct {
@@ -301,7 +326,7 @@ func runTask(id int, prog *taskProgress, inputType, inputName, content, filePath
 			}()
 			status, detail = fn()
 		}()
-		s := Step{Name: name, Status: status, Detail: detail, Ms: time.Since(begin).Milliseconds()}
+		s := Step{Key: analysisStepKey(name), Name: name, Status: status, Detail: detail, Ms: time.Since(begin).Milliseconds()}
 		rep.Steps = append(rep.Steps, s)
 		prog.stepDone(s)
 	}

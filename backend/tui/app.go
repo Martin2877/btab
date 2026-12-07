@@ -16,6 +16,8 @@ import (
 	pkgpcap "github.com/Martin2877/blue-team-box/pkg/pcap"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/mattn/go-runewidth"
+	reflowansi "github.com/muesli/reflow/ansi"
 )
 
 type screenID int
@@ -88,6 +90,16 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.String() == "ctrl+c" {
 			return a, tea.Quit
 		}
+		// Tab 在非输入屏循环主界面：Tasks → New → About → Tasks。
+		if m.String() == "tab" && a.screen != scrNew && a.screen != scrRunning {
+			switch a.screen {
+			case scrTasks:
+				a = a.goNew()
+				return a, nil
+			case scrDetail, scrAbout:
+				return a.goTasks()
+			}
+		}
 		// 数字键切换主屏（表单内把按键留给输入控件）
 		if a.screen != scrNew {
 			switch m.String() {
@@ -158,16 +170,76 @@ func (a app) goAbout() app {
 }
 
 func (a app) bodyHeight() int {
-	h := a.h - 4 // header 1 行 + 间隔 + footer
+	h := a.h - 4 // header 1 行；footer 含边框 2 行；保留 1 行终端边距
 	if h < 5 {
 		h = 5
 	}
 	return h
 }
 
+// fitTerminalLine 按终端显示宽度截断一行（保留 ANSI 样式），防止长文本换行后覆盖上一屏内容。
+func fitTerminalLine(s string, width int) string {
+	if width <= 0 {
+		return s
+	}
+	var out strings.Builder
+	printable := 0
+	inANSI := false
+	truncated := false
+	for _, r := range s {
+		if r == '' {
+			inANSI = true
+			out.WriteRune(r)
+			continue
+		}
+		if inANSI {
+			out.WriteRune(r)
+			if reflowansi.IsTerminator(r) {
+				inANSI = false
+			}
+			continue
+		}
+		rw := runewidth.RuneWidth(r)
+		if printable+rw > width {
+			truncated = true
+			break
+		}
+		printable += rw
+		out.WriteRune(r)
+	}
+	if truncated || strings.Contains(s, "[") {
+		out.WriteString("[0m")
+	}
+	return out.String()
+}
+
+// fitBody 固定正文区域高度：宽度过长截断、行数不足补空行。
+// bubbletea 的增量重绘不会主动清除“本帧没有输出”的历史行，补齐空行可消除页面切换残影/重叠。
+func fitBody(body string, width, height int) string {
+	if height < 1 {
+		height = 1
+	}
+	lines := strings.Split(strings.ReplaceAll(body, "\r", ""), "\n")
+	out := make([]string, 0, height)
+	for i := 0; i < height; i++ {
+		line := ""
+		if i < len(lines) {
+			line = lines[i]
+		}
+		out = append(out, fitTerminalLine(line, width))
+	}
+	if len(lines) > height && height > 0 {
+		out[height-1] = fitTerminalLine("…", width)
+	}
+	return strings.Join(out, "\n")
+}
+
 // ===== View =====
 
 func (a app) View() string {
+	if a.w > 0 && (a.w < 64 || a.h < 18) {
+		return a.header() + "\n\n  " + styleWarn.Render("! "+i18n.Tf("终端尺寸过小（当前 %dx%d，至少需要 64x18）", a.w, a.h)) + "\n\n" + a.footer()
+	}
 	var body string
 	switch a.screen {
 	case scrNew:
@@ -181,7 +253,7 @@ func (a app) View() string {
 	default:
 		body = a.tasks.View()
 	}
-	return a.header() + "\n" + body + "\n" + a.footer()
+	return a.header() + "\n" + fitBody(body, a.w, a.bodyHeight()) + "\n" + a.footer()
 }
 
 // tabIdx 当前激活的主标签序号（running/detail 归入任务屏）
@@ -225,7 +297,7 @@ func (a app) footer() string {
 	var keys []string
 	switch a.screen {
 	case scrNew:
-		keys = []string{hint("tab", i18n.T("切换")), hint("space", i18n.T("勾选")), hint("ctrl+enter", i18n.T("提交")), hint("esc", i18n.T("返回"))}
+		keys = []string{hint("tab", i18n.T("下一项")), hint("ctrl+enter", i18n.T("开始")), hint("esc", i18n.T("返回"))}
 	case scrRunning:
 		if a.running.finished {
 			keys = []string{hint("any", i18n.T("查看报告")), hint("ctrl+c", i18n.T("退出"))}
@@ -233,18 +305,18 @@ func (a app) footer() string {
 			keys = []string{hint("esc", i18n.T("后台运行并返回")), hint("ctrl+c", i18n.T("退出"))}
 		}
 	case scrDetail:
-		keys = []string{hint("↑/↓", i18n.T("滚动")), hint("esc/q", i18n.T("返回"))}
+		keys = []string{hint("↑/↓", i18n.T("滚动")), hint("tab", i18n.T("任务")), hint("esc/q", i18n.T("返回"))}
 	case scrAbout:
-		keys = []string{hint("esc/q", i18n.T("返回"))}
+		keys = []string{hint("tab", i18n.T("任务")), hint("esc/q", i18n.T("返回"))}
 	default:
 		keys = []string{
-			hint("enter", i18n.T("报告")), hint("n", i18n.T("新建")), hint("d", i18n.T("删除")),
-			hint("r", i18n.T("刷新")), hint("a", i18n.T("关于")), hint("q", i18n.T("退出")),
+			hint("enter", i18n.T("打开")), hint("/", i18n.T("过滤")), hint("n", i18n.T("新建")),
+			hint("d", i18n.T("删除")), hint("tab", i18n.T("下一屏")), hint("q", i18n.T("退出")),
 		}
 	}
-	keys = append(keys, styleDim.Render("│")+" "+hint("1-3", i18n.T("切换"))+" "+styleDim.Render("·")+" "+hint("ctrl+c", i18n.T("退出")))
+	keys = append(keys, styleDim.Render("│")+" "+hint("1-3", i18n.T("直达")))
 	line := " " + strings.Join(keys, styleDim.Render("  ·  "))
-	return styleFooter.Width(a.w).Render(line)
+	return styleFooter.Width(a.w).Render(fitTerminalLine(line, a.w))
 }
 
 // ===== 数据加载 =====

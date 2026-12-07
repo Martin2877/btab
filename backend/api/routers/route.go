@@ -117,6 +117,8 @@ func InitRouter(port string) {
 			PCAPListRoutes.POST("/upload", pcap.Upload)
 			PCAPListRoutes.GET("/list", pcap.Get)
 			PCAPListRoutes.GET("/del", pcap.Delete)
+			PCAPListRoutes.GET("/flows", pcap.Flows)
+			PCAPListRoutes.GET("/download", pcap.Download)
 		}
 
 		PayloadListRoutes := ListRoutes.Group("/payload")

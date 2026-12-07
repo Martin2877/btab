@@ -47,7 +47,7 @@
         <!-- <n-descriptions-item label="博客">
           <div class="flex items-center">
             <a href="https://blog.tophant.ai/" class="py-2" target="_blank"
-              >点击查看博客</a
+              >{{ $t('点击查看博客') }}</a
             >
           </div>
         </n-descriptions-item> -->
@@ -56,7 +56,7 @@
 
     <!-- <n-card
       :bordered="false"
-      title="开发环境依赖"
+      :title="$t('开发环境依赖')"
       class="mt-4 proCard"
       size="small"
       :segmented="{ content: true }"
@@ -70,7 +70,7 @@
 
     <n-card
       :bordered="false"
-      title="生产环境依赖"
+      :title="$t('生产环境依赖')"
       class="mt-4 proCard"
       size="small"
       :segmented="{ content: true }"

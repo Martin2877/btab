@@ -17,7 +17,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { computed, onMounted, onUnmounted } from 'vue';
+  import { computed, onMounted, onUnmounted, watch } from 'vue';
   import { zhCN, dateZhCN, enUS, dateEnUS, darkTheme } from 'naive-ui';
   import { useI18n } from 'vue-i18n';
   import { LockScreen } from '@/components/Lockscreen';
@@ -45,6 +45,40 @@
         primaryColor: appTheme,
         primaryColorHover: lightenStr,
         primaryColorPressed: lightenStr,
+        infoColor: '#0ea5e9',
+        infoColorHover: '#38bdf8',
+        infoColorPressed: '#0284c7',
+        successColor: '#059669',
+        warningColor: '#d97706',
+        errorColor: '#dc2626',
+        fontFamily:
+          'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+        fontFamilyMono:
+          '"JetBrains Mono", "Fira Code", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+        borderRadius: '8px',
+        borderRadiusSmall: '6px',
+        lineHeight: '1.55',
+        fontWeightStrong: '600',
+      },
+      Card: {
+        borderRadius: '12px',
+        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05)',
+      },
+      Button: {
+        borderRadiusMedium: '8px',
+        borderRadiusSmall: '7px',
+      },
+      Input: {
+        borderRadius: '8px',
+      },
+      DataTable: {
+        thColor: '#f8fafc',
+        thTextColor: '#475569',
+        tdColorHover: '#f8fafc',
+        borderColor: '#e2e8f0',
+      },
+      Menu: {
+        borderRadius: '8px',
       },
       LoadingBar: {
         colorLoading: appTheme,
@@ -53,6 +87,15 @@
   });
 
   const getDarkTheme = computed(() => (designStore.darkTheme ? darkTheme : undefined));
+
+  watch(
+    () => designStore.darkTheme,
+    (dark) => {
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    },
+    { immediate: true }
+  );
 
   // naive-ui 组件文案跟随全局语言
   const { locale } = useI18n();

@@ -8,7 +8,7 @@ export const LOCALE_KEY = 'btab-locale';
 
 export function getLocale(): AppLocale {
   const v = localStorage.getItem(LOCALE_KEY);
-  return v === 'en-US' ? 'en-US' : 'zh-CN';
+  return v === 'zh-CN' ? 'zh-CN' : 'en-US';
 }
 
 export const i18n = createI18n({

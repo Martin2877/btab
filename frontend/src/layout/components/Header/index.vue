@@ -21,7 +21,12 @@
       <!-- 菜单收起 -->
       <div
         class="ml-1 layout-header-trigger layout-header-trigger-min"
+        role="button"
+        tabindex="0"
+        :aria-label="collapsed ? t('展开菜单') : t('收起菜单')"
         @click="() => $emit('update:collapsed', !collapsed)"
+        @keydown.enter.prevent="() => $emit('update:collapsed', !collapsed)"
+        @keydown.space.prevent="() => $emit('update:collapsed', !collapsed)"
       >
         <n-icon size="18" v-if="collapsed">
           <MenuUnfoldOutlined />
@@ -34,7 +39,12 @@
       <div
         class="mr-1 layout-header-trigger layout-header-trigger-min"
         v-if="headerSetting.isReload"
+        role="button"
+        tabindex="0"
+        :aria-label="t('刷新')"
         @click="reloadPage"
+        @keydown.enter.prevent="reloadPage"
+        @keydown.space.prevent="reloadPage"
       >
         <n-icon size="18">
           <ReloadOutlined />
@@ -72,23 +82,37 @@
       <div
         class="layout-header-trigger layout-header-trigger-min"
         v-for="item in iconList"
-        :key="item.icon.name"
+        :key="item.icon.name || item.icon"
+        role="button"
+        tabindex="0"
+        :aria-label="item.tips"
+        @click="activateIcon(item)"
+        @keydown.enter.prevent="activateIcon(item)"
+        @keydown.space.prevent="activateIcon(item)"
       >
         <n-tooltip placement="bottom">
           <template #trigger>
             <n-icon size="18">
-              <component :is="item.icon" v-on="item.eventObject || {}" />
+              <component :is="item.icon" />
             </n-icon>
           </template>
           <span>{{ item.tips }}</span>
         </n-tooltip>
       </div>
       <!--切换全屏-->
-      <div class="layout-header-trigger layout-header-trigger-min">
+      <div
+        class="layout-header-trigger layout-header-trigger-min"
+        role="button"
+        tabindex="0"
+        :aria-label="t('全屏')"
+        @click="toggleFullScreen"
+        @keydown.enter.prevent="toggleFullScreen"
+        @keydown.space.prevent="toggleFullScreen"
+      >
         <n-tooltip placement="bottom">
           <template #trigger>
             <n-icon size="18">
-              <component :is="fullscreenIcon" @click="toggleFullScreen" />
+              <component :is="fullscreenIcon" />
             </n-icon>
           </template>
           <span>{{ t('全屏') }}</span>
@@ -96,7 +120,7 @@
       </div>
       <!--语言切换-->
       <div class="layout-header-trigger layout-header-trigger-min">
-        <n-dropdown trigger="hover" :options="langOptions" @select="selectLang">
+        <n-dropdown trigger="click" :options="langOptions" @select="selectLang">
           <span class="lang-switch">
             <n-icon size="18">
               <GlobalOutlined />
@@ -107,7 +131,7 @@
       </div>
       <!-- 个人中心 -->
       <div class="layout-header-trigger layout-header-trigger-min">
-        <n-dropdown trigger="hover" @select="avatarSelect" :options="avatarOptions">
+        <n-dropdown trigger="click" @select="avatarSelect" :options="avatarOptions">
           <div class="avatar">
             <n-avatar round>
               {{ username }}
@@ -288,12 +312,8 @@
       // 图标列表
       const iconList = computed(() => [
         {
-          icon: 'SearchOutlined',
-          tips: t('搜索'),
-        },
-        {
           icon: 'GithubOutlined',
-          tips: 'github',
+          tips: 'GitHub',
           eventObject: {
             click: () => window.open('https://github.com/Martin2877'),
           },
@@ -306,6 +326,9 @@
           },
         },
       ]);
+      const activateIcon = (item: any) => {
+        item?.eventObject?.click?.();
+      };
       const avatarOptions = computed(() => [
         {
           label: t('个人设置'),
@@ -347,6 +370,7 @@
       return {
         ...toRefs(state),
         iconList,
+        activateIcon,
         toggleFullScreen,
         doLogout,
         route,
@@ -448,12 +472,14 @@
       .n-icon {
         display: flex;
         align-items: center;
+        justify-content: center;
         height: 64px;
         line-height: 64px;
       }
 
-      &:hover {
-        background: hsla(0, 0%, 100%, 0.08);
+      &:hover,
+      &:focus-visible {
+        background: rgba(37, 99, 235, 0.08);
       }
 
       .anticon {
@@ -523,4 +549,29 @@
   //    color: #1890ff;
   //  }
   //}
+
+  @media (max-width: 768px) {
+    .layout-header {
+      &-left {
+        min-width: 0;
+        flex: 1;
+      }
+
+      &-right {
+        margin-right: 4px;
+      }
+
+      &-trigger-min {
+        padding: 0 7px;
+      }
+
+      .n-breadcrumb {
+        display: none;
+      }
+    }
+
+    .lang-switch .lang-text {
+      display: none;
+    }
+  }
 </style>

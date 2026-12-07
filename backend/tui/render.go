@@ -137,6 +137,14 @@ func RenderReport(t *db.AnalyzeTask, rep *analyze.Report, styled bool) []string 
 	return out
 }
 
+// padCell 按终端显示宽度补齐/截断单元格文本，避免中文宽度导致表格错位。
+func padCell(s string, width int) string {
+	if runewidth.StringWidth(s) > width {
+		return runewidth.Truncate(s, width, "")
+	}
+	return s + strings.Repeat(" ", width-runewidth.StringWidth(s))
+}
+
 // RenderStepLine 单条分析步骤行（实时进度与报告视图共用）
 func RenderStepLine(s analyze.Step, styled bool) []string {
 	icon, is := statusIcon(s.Status, styled)
@@ -144,7 +152,7 @@ func RenderStepLine(s analyze.Step, styled bool) []string {
 	if s.Ms >= 1000 {
 		ms = fmt.Sprintf("%.1fs", float64(s.Ms)/1000)
 	}
-	return []string{fmt.Sprintf("  %s %-14s %8s  %s", is.Render(icon), s.Name, sty(styleDim, styled).Render(ms), s.Detail)}
+	return []string{fmt.Sprintf("  %s %s %8s  %s", is.Render(icon), padCell(s.Name, 14), sty(styleDim, styled).Render(ms), s.Detail)}
 }
 
 // flattenMap 把 map[string]interface{} 摘要展开为 "  key: value" 行

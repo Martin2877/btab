@@ -20,6 +20,7 @@ type runDoneMsg struct{ taskID int }
 // 分析运行进度屏：实时展示已完成步骤与当前步骤
 type runModel struct {
 	taskID   int
+	taskName string
 	prog     *analyze.Progress
 	spinner  spinner.Model
 	vp       viewport.Model
@@ -39,7 +40,11 @@ func newRunModel(taskID int, prog *analyze.Progress, w, h int) runModel {
 	sp.Spinner = spinner.Dot
 	sp.Style = lipgloss.NewStyle().Foreground(colorAccent)
 	vp := viewport.New(w, h-8)
-	return runModel{taskID: taskID, prog: prog, spinner: sp, vp: vp, start: time.Now(), w: w, h: h}
+	name := ""
+	if db.GlobalDB != nil {
+		name = db.GetAnalyzeTask(taskID).Name
+	}
+	return runModel{taskID: taskID, taskName: name, prog: prog, spinner: sp, vp: vp, start: time.Now(), w: w, h: h}
 }
 
 func (m runModel) Init() tea.Cmd {

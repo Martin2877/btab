@@ -4,11 +4,14 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Martin2877/blue-team-box/api/routers/v2/analyze"
 	"github.com/Martin2877/blue-team-box/pkg/db"
 	"github.com/Martin2877/blue-team-box/pkg/i18n"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/mattn/go-runewidth"
+	reflowansi "github.com/muesli/reflow/ansi"
 )
 
 // 无终端环境下对 TUI 各屏做渲染冒烟测试（不启动 altscreen）
@@ -76,7 +79,7 @@ func TestAppScreensRenderEN(t *testing.T) {
 		a := sizedApp(t)
 		out := a.View()
 		// 顶部标签与底部提示应为英文
-		for _, want := range []string{"Tasks", "New", "About", "BTAB", "report", "quit"} {
+		for _, want := range []string{"Tasks", "New", "About", "BTAB", "open", "quit"} {
 			if !strings.Contains(out, want) {
 				t.Fatalf("英文界面缺少 %q:\n%s", want, out)
 			}
@@ -139,22 +142,23 @@ func TestFormModel(t *testing.T) {
 		if sel := m.selectedMethods(); len(sel) != 0 {
 			t.Fatalf("methods should default empty: %v", sel)
 		}
-		// tab 循环焦点
+		// 初始聚焦文件路径，tab 依次进入文本/方法/提交
+		if m.focus != fPath {
+			t.Fatalf("initial focus should be path input, got %d", m.focus)
+		}
 		m2, _ := m.Update(key("tab"))
-		if m2.focus != fInput {
-			t.Fatalf("tab should move focus to input, got %d", m2.focus)
+		if m2.focus != fText {
+			t.Fatalf("tab should move focus to text input, got %d", m2.focus)
 		}
-		// 回到 mode，切换输入方式
+		m2, _ = m2.Update(key("tab"))
+		if m2.focus != fMethods {
+			t.Fatalf("tab should move focus to methods, got %d", m2.focus)
+		}
 		m2, _ = m2.Update(key("shift+tab"))
-		if m2.focus != fMode {
-			t.Fatalf("shift+tab back to mode, got %d", m2.focus)
-		}
-		m2, _ = m2.Update(key(" "))
-		if m2.mode != 1 {
-			t.Fatalf("space should toggle mode, got %d", m2.mode)
+		if m2.focus != fText {
+			t.Fatalf("shift+tab should return to text input, got %d", m2.focus)
 		}
 		// 跳到 methods，勾选第一个
-		m2, _ = m2.Update(key("tab"))
 		m2, _ = m2.Update(key("tab"))
 		if m2.focus != fMethods {
 			t.Fatalf("focus should be methods, got %d", m2.focus)
@@ -165,7 +169,7 @@ func TestFormModel(t *testing.T) {
 		}
 		// View 渲染不 panic 且含关键区块
 		out := m2.View()
-		for _, want := range []string{"Input", "Methods", "Analyze"} {
+		for _, want := range []string{"File Path", "Methods", "Analyze"} {
 			if !strings.Contains(out, want) {
 				t.Fatalf("form view missing %q:\n%s", want, out)
 			}
@@ -226,6 +230,114 @@ func TestRenderReport(t *testing.T) {
 		joined := strings.Join(lines, "\n")
 		if !strings.Contains(joined, "Risk detected") || !strings.Contains(joined, "Analysis steps") {
 			t.Fatalf("英文报告渲染缺失:\n%s", joined)
+		}
+	})
+}
+
+func TestDisplayWidthHelpers(t *testing.T) {
+	clipped := clip("SQL注入攻击任务名称很长需要截断", 10)
+	if !utf8.ValidString(clipped) {
+		t.Fatalf("clip produced invalid utf8: %q", clipped)
+	}
+	if got := runewidth.StringWidth(clipped); got > 10 {
+		t.Fatalf("clip width %d > 10: %q", got, clipped)
+	}
+	padded := padCell("SQL注入", 10)
+	if got := runewidth.StringWidth(padded); got != 10 {
+		t.Fatalf("padCell width=%d want 10", got)
+	}
+}
+
+func TestTasksFilterAndUnicodeRows(t *testing.T) {
+	tm := newTasksModel()
+	tm, _ = tm.updateSize(100, 30)
+	tm.tasks = []db.AnalyzeTask{
+		{Id: 1, Name: "SQL注入攻击复盘", InputType: "text", State: db.PAStateFinish, Risk: true, Verdict: "检出SQL注入风险"},
+		{Id: 2, Name: "normal access log", InputType: "log", State: db.PAStateFinish, Verdict: "未发现明显风险"},
+	}
+	if got := len(tm.rows()); got != 2 {
+		t.Fatalf("rows=%d want 2", got)
+	}
+	tm.filter.SetValue("sql")
+	if got := len(tm.rows()); got != 1 {
+		t.Fatalf("filtered rows=%d want 1", got)
+	}
+	for _, row := range tm.rows() {
+		for _, cell := range row {
+			if !utf8.ValidString(cell) {
+				t.Fatalf("row cell is invalid utf8: %q", cell)
+			}
+		}
+	}
+}
+
+func TestSmallTerminalFallback(t *testing.T) {
+	withLang("en", func() {
+		a := sizedApp(t)
+		a.w, a.h = 50, 12
+		out := a.View()
+		if !strings.Contains(out, "terminal too small") {
+			t.Fatalf("small terminal fallback missing:\n%s", out)
+		}
+	})
+}
+
+func TestRenderStepLinePlainOutput(t *testing.T) {
+	line := RenderStepLine(analyze.Step{Name: "载荷检测", Status: "hit", Detail: "SQL注入", Ms: 12}, false)[0]
+	if strings.Contains(line, "\x1b[") {
+		t.Fatalf("plain output contains ANSI: %q", line)
+	}
+	if !utf8.ValidString(line) {
+		t.Fatalf("plain output invalid utf8: %q", line)
+	}
+}
+
+func TestTerminalFrameBoundsAndNoOverlapArtifacts(t *testing.T) {
+	withLang("en", func() {
+		a := sizedApp(t)
+		out := a.View()
+		lines := strings.Split(out, "\n")
+		if len(lines) > a.h-1 {
+			t.Fatalf("rendered %d lines, want at most %d", len(lines), a.h-1)
+		}
+		for i, line := range lines {
+			if w := reflowansi.PrintableRuneWidth(line); w > a.w {
+				t.Fatalf("line %d width %d exceeds terminal width %d: %q", i, w, a.w, line)
+			}
+		}
+
+		long := strings.Repeat("长", 200)
+		clipped := fitTerminalLine(long, 40)
+		if got := reflowansi.PrintableRuneWidth(clipped); got != 40 {
+			t.Fatalf("fitTerminalLine width=%d want 40", got)
+		}
+		if !utf8.ValidString(clipped) {
+			t.Fatalf("fitTerminalLine invalid utf8: %q", clipped)
+		}
+
+		body := fitBody("short", 80, a.bodyHeight())
+		if got := len(strings.Split(body, "\n")); got != a.bodyHeight() {
+			t.Fatalf("fitBody lines=%d want %d", got, a.bodyHeight())
+		}
+	})
+}
+
+func TestTabCyclesPrimaryScreens(t *testing.T) {
+	withLang("en", func() {
+		a := sizedApp(t)
+		m, _ := a.Update(key("tab"))
+		a = m.(app)
+		if a.screen != scrNew {
+			t.Fatalf("tab from tasks should open new analysis, got %d", a.screen)
+		}
+		// 表单内 tab 留给表单焦点；返回任务后 detail/about 的 tab 也回到任务屏。
+		m, _ = a.Update(navTasksMsg{})
+		a = m.(app)
+		a = a.goAbout()
+		m, _ = a.Update(key("tab"))
+		a = m.(app)
+		if a.screen != scrTasks {
+			t.Fatalf("tab from about should return to tasks, got %d", a.screen)
 		}
 	})
 }
